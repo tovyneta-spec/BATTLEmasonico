@@ -1,6 +1,6 @@
 // Materiales PBR del juego. Todas las superficies viven en dos "texture arrays" (color+rugosidad y normales),
 // así el nivel entero se dibuja con un solo material y pocas llamadas. La geometría no cambia: solo se añaden UV, normales y tipo de material.
-import * as T from './vendor/three.js';
+import * as T from './vendor/three.js'; import { UL, VL, VL2, FL, G3, SOL, cargarLuz } from './luz.js';
 export const CAPAS = ['paint', 'concrete', 'plaster', 'wood', 'steel', 'leaf', 'trunk', 'glass', 'teja', 'terrazzo', 'baldosa', 'losa', 'sand', 'mulch', 'court', 'vinyl', 'slab', 'cloth'];
 const L = Object.fromEntries(CAPAS.map((k, i) => [k, i])), LUZ = 200;
 // Metros que cubre cada textura (512 px)
@@ -17,11 +17,11 @@ const HECHO = {}; for (const [k, s] of Object.entries({
 // Suelos y tejados: [metros por repetición, textura, tono]
 export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x80584b], gym: [2, 'vinyl', 0x48a7d6], blue: [2, 'court', 0x8fabc2], navy: [2, 'court', 0x4a80ba], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xd3c19c], slab: [2.4, 'slab', 0xd9d5cb], court: [2, 'court', 0x4dbba9], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-// Datos de material de una cara (4 vértices): normal, UV en metros sin estirar, capa y si le da el sol
-export function face(o, v, col, sol, uv, mat) {
+// Datos de material de una cara (4 vértices): normal, UV en metros sin estirar, capa y si es una lámpara
+export function face(o, v, col, uv, mat) {
   let e1 = sub(v[1], v[0]), e2 = sub(v[3], v[0]); if (Math.hypot(...e1) < 1e-6) e1 = sub(v[2], v[3]); if (Math.hypot(...e2) < 1e-6) e2 = sub(v[2], v[1]); const n = unit(cross(e1, e2)), c = [0, 1, 2].map(i => (v[0][i] + v[1][i] + v[2][i] + v[3][i]) / 4);
-  const k = mat || HECHO[col] || 'paint', luz = k === 'luz', capa = L[luz ? 'paint' : k], m = 1 / (M_[k] || 1); let a = unit(e1), b = unit(cross(n, a)); if ((k === 'wood' || k === 'steel') && Math.hypot(...e1) < Math.hypot(...e2)) { const q = a; a = b; b = q.map(x => -x); }
-  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? LUZ : Math.round(100 * (typeof sol === 'function' ? sol(c[0] + n[0] * .3, c[1] + n[1] * .3, c[2] + n[2] * .3) : sol));
+  const k = mat || HECHO[col] || 'paint', luz = k === 'luz', capa = L[luz ? 'paint' : k], m = (o.fino || 1) / (M_[k] || 1); let a = unit(e1), b = unit(cross(n, a)); if ((k === 'wood' || k === 'steel') && Math.hypot(...e1) < Math.hypot(...e2)) { const q = a; a = b; b = q.map(x => -x); }
+  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? LUZ : 0;
   v.forEach((q, j) => { o.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); o.m.push(capa, s, 0, 0); uv ? o.t.push(...uv[j]) : o.t.push(dot(q, a) * m + d, dot(q, b) * m + d * .7); });
 }
 export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new Int8Array(o.n), 4, true)); g.setAttribute('aUv', new T.Float32BufferAttribute(o.t, 2)); g.setAttribute('aInfo', new T.BufferAttribute(new Uint8Array(o.m), 4)); return g; }
@@ -29,7 +29,7 @@ export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new
 const gris = (r, g, b, a) => { const t = new T.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 const U = { tA: { value: gris(132, 190, 132, 118) }, tN: { value: gris(127, 127, 255, 255) }, uK: { value: 1 / .214 } }; U.tA.value.colorSpace = U.tN.value.colorSpace = T.NoColorSpace;
 const filtro = (t, an) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-const N = 512, D = CAPAS.length, V = '1';
+const N = 512, D = CAPAS.length, V = '2';
 async function comprimida(R, f, formato, color, an) {
   const r = await fetch(`tex/${f}.bin?v=${V}`); if (!r.ok) throw new Error(f); const d = new Uint8Array(await r.arrayBuffer()), mips = []; let p = 0;
   for (let s = N; s >= 1; s >>= 1) { const b = Math.max(4, s) ** 2 * D; mips.push({ data: d.subarray(p, p + b), width: s, height: s }); p += b; } if (p !== d.length) throw new Error('tamaño de ' + f);
@@ -39,43 +39,55 @@ async function pixeles(f) { const i = new Image(); i.src = `tex/${f}.webp?v=${V}
 const normal_ = (d, color, an) => { const t = new T.DataArrayTexture(new Uint8Array(d.buffer), N, N, D); t.format = T.RGBAFormat; t.colorSpace = color; t.generateMipmaps = true; return filtro(t, an); };
 export const estado = { modo: '', formato: '' }; let pedida = null, pedidaN = null;
 async function cargar(R, conNormales, sinComprimir) {
-  const x = R.extensions, bc = !sinComprimir && x.has('WEBGL_compressed_texture_s3tc') && x.has('EXT_texture_compression_rgtc'), an = Math.min(R.capabilities.getMaxAnisotropy(), 8); estado.formato = bc ? 'BC3/BC5' : 'RGBA8';
+  const x = R.extensions, bc = !sinComprimir && x.has('WEBGL_compressed_texture_s3tc') && x.has('EXT_texture_compression_rgtc'), an = Math.min(R.capabilities.getMaxAnisotropy(), conNormales ? 8 : 2); estado.formato = bc ? 'BC3/BC5' : 'RGBA8';
   const pon = (k, t) => { const v = U[k].value; U[k].value = t; v.dispose(); };
   if (!pedida) pedida = (bc ? comprimida(R, 'a', T.RGBA_S3TC_DXT5_Format, T.NoColorSpace, an) : Promise.all([pixeles('a'), pixeles('r')]).then(([a, r]) => { const l = Float32Array.from({ length: 256 }, (_, i) => i / 255 <= .04045 ? i / 3294.6 : ((i / 255 + .055) / 1.055) ** 2.4); for (let i = 0; i < a.length; i += 4) { const g = Math.max(l[a[i + 1]], .001); a[i] = Math.min(255, l[a[i]] / g * 132); a[i + 2] = Math.min(255, l[a[i + 2]] / g * 132); a[i + 1] = r[i]; a[i + 3] = Math.sqrt(g) * 255; } return normal_(a, T.NoColorSpace, an); })).then(t => pon('tA', t));
   if (conNormales && !pedidaN) pedidaN = (bc ? comprimida(R, 'n', T.RED_GREEN_RGTC2_Format, T.NoColorSpace, an) : pixeles('n').then(n => normal_(n, T.NoColorSpace, an))).then(t => pon('tN', t));
-  await Promise.all([pedida, pedidaN]); estado.listo = true;
+  await Promise.all([pedida, pedidaN, cargarLuz(V)]); estado.listo = true;
 }
 /* ---------- Sombreadores ---------- */
 const inc = k => `#include <${k}>`, VP = 'attribute vec2 aUv;\nattribute vec4 aInfo;\nvarying vec2 vT;\nflat varying vec2 vI;\n', FP = 'uniform mediump sampler2DArray tA;\nuniform mediump sampler2DArray tN;\nuniform float uK;\nvarying vec2 vT;\nflat varying vec2 vI;\n';
 const COLOR = 'vec4 tx = texture(tA, vec3(vT, vI.x)); tx.rgb = vec3(tx.r * 1.9318, tx.g, tx.b * 1.9318); vec3 tc = vec3(tx.r, 1., tx.b) * tx.a * tx.a * uK;\ndiffuseColor.rgb *= vI.y > 150. ? vec3(1.) : pow(tc, vec3(1.3));\n';
-function base(s) { Object.assign(s.uniforms, U); s.vertexShader = VP + s.vertexShader.replace(inc('begin_vertex'), inc('begin_vertex') + '\nvT = aUv; vI = aInfo.xy;'); s.fragmentShader = FP + s.fragmentShader; }
-function rapido(s) { base(s); s.fragmentShader = s.fragmentShader.replace(inc('map_fragment'), COLOR); }
-function pbr(s) {
+// Luz indirecta (rejilla 3D) y sombra del sol, comunes a los dos modos
+const INDIRECTA = lig => `vec3 gp = rejilla(vW + gn * .35); vec4 g4 = texture(tG, gp); vec3 gc = g4.rgb * g4.rgb * ${(G3.max ** .8).toFixed(4)}, gd = ${lig ? 'vec3(0., .2, 0.)' : 'texture(tH, gp).rgb * 2. - 1.'}; if (uG < .5) { gc = vec3(.5); gd = vec3(0.); g4.a = 0.; }\nfloat aire = smoothstep(.03, .22, g4.a);\n`;
+function base(s) { Object.assign(s.uniforms, U, UL); s.vertexShader = 'invariant gl_Position;\n' + VP + VL + s.vertexShader.replace(inc('begin_vertex'), inc('begin_vertex') + '\nvT = aUv; vI = aInfo.xy;' + VL2); s.fragmentShader = FP + FL + s.fragmentShader; }
+const COL = b => b ? inc('map_fragment') + '\n' : COLOR, GN = 'vec3 gn = normalize(vN) * (gl_FrontFacing ? 1. : -1.);\n';
+const rapido = b => s => { base(s); s.uniforms.uSol = { value: SOLV }; s.fragmentShader = 'uniform vec3 uSol[2];\n' + s.fragmentShader.replace(inc('map_fragment'), COL(b) + `if (vI.y < 150.) { ${GN}${INDIRECTA(true)}
+    vec3 luz = gc * max(1. + 1.7 * dot(gd, gn), .3); float nl = dot(gn, uSol[0]); if (nl > 0. && g4.a > .004) { vec3 q = enSombra(gn); luz += uSol[1] * nl * (fuera(q) ? 1. : sombra1(q)); }
+    diffuseColor.rgb *= luz; if (uC > .5 && (vI.x == 7. || vI.x == 4.)) { vec3 r = reflect(normalize(vW - cameraPosition), gn); float f = vI.x == 7. ? .06 + .6 * pow(1. - abs(dot(gn, r)), 4.) : .28; diffuseColor.rgb = mix(diffuseColor.rgb, aire > .5 ? textureLod(cF, r, 2.5).rgb : textureLod(cD, r, 2.5).rgb, f); } } else diffuseColor.rgb *= 1.3;\n`); };
+const pbr = b => s => {
   base(s); const c = T.ShaderChunk, r = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('Sombreador distinto: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); };
-  r(inc('map_fragment'), COLOR + 'float man = textureLod(tA, vec3(vT * .117 + .37, 12.), 3.).a; man *= man * uK;\nfloat sol = min(vI.y * .01, 1.);\ndiffuseColor.rgb *= mix(1., man, .1 + .3 * sol);\ndiffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, 1.14), 0.);\n'); // manchas grandes que rompen la repetición
-  r(inc('roughnessmap_fragment'), 'float roughnessFactor = clamp(tx.g * (1.3 - .3 * man), .05, 1.);');
-  r(inc('metalnessmap_fragment'), 'float metalnessFactor = abs(vI.x - 4.) < .1 ? .6 : 0.;');
-  r(inc('normal_fragment_maps'), `{ vec2 m = texture(tN, vec3(vT, vI.x)).xy * 2. - 1.; vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition); vec2 u1 = dFdx(vT), u2 = dFdy(vT);
+  r(inc('map_fragment'), GN + INDIRECTA(false) + COL(b) + (b ? '' : 'float man = textureLod(tA, vec3(vT * .117 + .37, 12.), 3.).a; man *= man * uK;\ndiffuseColor.rgb *= mix(1., man, .1 + .25 * aire);\n')); // manchas grandes que rompen la repetición
+  if (!b) {
+    r(inc('roughnessmap_fragment'), 'float roughnessFactor = clamp(tx.g * (1.3 - .3 * man), .05, 1.);');
+    r(inc('metalnessmap_fragment'), 'float metalnessFactor = abs(vI.x - 4.) < .1 ? .85 : 0.;');
+    r(inc('normal_fragment_maps'), `{ vec2 m = texture(tN, vec3(vT, vI.x)).xy * 2. - 1.; vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition); vec2 u1 = dFdx(vT), u2 = dFdy(vT);
     vec3 a = cross(p2, normal), b = cross(normal, p1), t = a * u1.x + b * u2.x, q = a * u1.y + b * u2.y; float k = inversesqrt(max(max(dot(t, t), dot(q, q)), 1e-24));
     normal = normalize((t * m.x + q * m.y) * k + normal * sqrt(max(1. - dot(m, m), .04))); }`);
-  r(inc('lights_fragment_begin'), c.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= sol;') + '\nvec3 nw = inverseTransformDirection(normal, viewMatrix);\nirradiance *= mix(vec3(1., .975, .93) * (.95 + .05 * nw.y + .20 * dot(nw, vec3(.52, .30, .80))), mix(vec3(.46, .42, .37), vec3(.50, .56, .66), nw.y * .5 + .5), sol);');
-  // Reflejo del cielo y del interior calculado, sin mapa de entorno: no cuesta lecturas de textura
+  }
+  // Sombra del sol con cuatro lecturas filtradas por hardware
+  r(inc('lights_fragment_begin'), `float som = 1.; { vec3 q = enSombra(gn); if (g4.a < .004) som = 0.; else if (!fuera(q)) { vec2 e = .8 / vec2(textureSize(tS, 0)); som = .25 * (sombra1(q + vec3(e.x, e.y * .4, 0.)) + sombra1(q + vec3(-e.x * .4, e.y, 0.)) + sombra1(q + vec3(-e.x, -e.y * .4, 0.)) + sombra1(q + vec3(e.x * .4, -e.y, 0.))); } }
+    som *= smoothstep(-.02, .12, dot(gn, inverseTransformDirection(directionalLights[0].direction, viewMatrix)));\n` + c.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= som;') + '\nvec3 nw = inverseTransformDirection(normal, viewMatrix);\nirradiance *= gc * max(1. + 1.7 * dot(gd, nw), .3);');
+  // Reflejos capturados del mapa, atenuados por la luz que de verdad llega a cada punto
   r(inc('lights_fragment_maps'), c.lights_fragment_maps + `
-    { vec3 v = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float h = .06 + material.roughness * .7;
-      vec3 cielo = mix(vec3(.36, .32, .26), mix(vec3(.86, .93, .98), vec3(.30, .52, .85), clamp(v.y * 1.2, 0., 1.)), smoothstep(-h, h, v.y));
-      vec3 sala = mix(vec3(.34, .32, .29), vec3(.78, .76, .72), smoothstep(-h, .4 + h, v.y)) + .45 * smoothstep(.12 + h * .5, 0., abs(v.y - .25)) * (1. - material.roughness);
-      radiance = mix(sala, cielo, sol) * (1. - .75 * material.roughness); }`);
-  r(inc('emissivemap_fragment'), 'if (vI.y > 150.) { totalEmissiveRadiance += diffuseColor.rgb * .9; diffuseColor.rgb *= .1; }');
+    { vec3 v = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float ro = material.roughness, lu = dot(gc, vec3(.2126, .7152, .0722)); vec3 mate = gc * max(1. + 1.5 * dot(gd, v), .1); radiance = mate;
+      if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); radiance = mix(e * clamp(lu / mix(.42, .5, aire), .25, 1.25), mate, smoothstep(.45, .85, ro)); } }`);
+  if (!b) r(inc('emissivemap_fragment'), 'if (vI.y > 150.) { totalEmissiveRadiance += diffuseColor.rgb * 1.3; diffuseColor.rgb *= .1; }');
+};
+const SOLV = [new T.Vector3(...SOL.pos).normalize(), new T.Vector3(...new T.Color(SOL.color).toArray()).multiplyScalar(SOL.fuerza)];
+function par(o, b) {
+  const p = new T.MeshStandardMaterial({ ...o, ...(b && { roughness: .42 }) }), q = new T.MeshBasicMaterial(o), k = b ? '-b' : '';
+  p.onBeforeCompile = pbr(b); p.customProgramCacheKey = () => 'pbr' + k; q.onBeforeCompile = rapido(b); q.customProgramCacheKey = () => 'rapido' + k; p.userData.otro = q; q.userData.otro = p; return p;
 }
-function par(lado) {
-  const a = new T.MeshStandardMaterial({ vertexColors: true, side: lado }), b = new T.MeshBasicMaterial({ vertexColors: true, side: lado });
-  a.onBeforeCompile = pbr; a.customProgramCacheKey = () => 'pbr'; b.onBeforeCompile = rapido; b.customProgramCacheKey = () => 'rapido'; a.userData.otro = b; b.userData.otro = a; return a;
+export let VC = par({ vertexColors: true }), VF = par({ vertexColors: true, side: T.DoubleSide }); // volúmenes; suelos y tejados
+export function barandilla(map) { const a = par({ map, side: T.DoubleSide, alphaTest: .4 }, true); return estado.modo === 'rapido' ? a.userData.otro : a; }
+// Pasada previa de profundidad del mapa: las superficies tapadas no llegan a iluminarse
+const previas = []; export function previa(scene) {
+  const m = [0, T.DoubleSide].map(side => { const q = new T.MeshBasicMaterial({ side, colorWrite: false, fog: false }); q.onBeforeCompile = s => { s.vertexShader = 'invariant gl_Position;\n' + s.vertexShader; }; return q; });
+  for (const o of scene.children.filter(o => o.isMesh && o.castShadow && !o.material.alphaTest)) { const p = new T.Mesh(o.geometry, m[o.material.side ? 1 : 0]); p.matrixAutoUpdate = false; p.renderOrder = -1; p.visible = estado.modo !== 'rapido'; previas.push(p); scene.add(p); }
 }
-export let VC = par(0), VF = par(T.DoubleSide); // volúmenes; suelos y tejados
-export function barandilla(map) { const o = { map, side: T.DoubleSide, alphaTest: .4 }, a = new T.MeshStandardMaterial({ ...o, roughness: .42 }), b = new T.MeshBasicMaterial(o); a.userData.otro = b; b.userData.otro = a; return estado.modo === 'rapido' ? b : a; }
-export function luces(scene) { const s = new T.DirectionalLight(0xffeccc, 2.6); s.position.set(38, 62, 46); scene.add(s, new T.AmbientLight(0xffffff, Math.PI)); }
 // Cambia todo el juego entre PBR completo y el modo rápido
 export function modo(R, scene, m, sinComprimir) {
-  if (estado.modo !== m) { const antes = estado.modo || 'pbr'; estado.modo = m; if (antes !== m) { VC = VC.userData.otro; VF = VF.userData.otro; scene.traverse(o => { if (o.material?.userData?.otro) o.material = o.material.userData.otro; }); } }
+  if (estado.modo !== m) { const antes = estado.modo || 'pbr'; estado.modo = m; previas.forEach(p => p.visible = m === 'pbr'); if (antes !== m) { VC = VC.userData.otro; VF = VF.userData.otro; scene.traverse(o => { if (o.material?.userData?.otro) o.material = o.material.userData.otro; }); } }
   return cargar(R, m === 'pbr', sinComprimir).catch(e => console.error('Texturas:', e));
 }

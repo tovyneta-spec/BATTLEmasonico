@@ -13,7 +13,7 @@ const srv = http.createServer((q, s) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { s.writeHead(400); return s.end(); }
   const f = path.normalize(path.join(ROOT, u === '/' ? 'index.html' : u));
   if (!f.startsWith(ROOT + path.sep)) { s.writeHead(403); return s.end(); }
-  fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end('No existe'); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/tex/') ? 'max-age=604800' : 'no-cache' }); s.end(d); });
+  fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end('No existe'); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...(f.endsWith('.gz') && { 'Content-Encoding': 'gzip' }), 'Cache-Control': u.startsWith('/tex/') ? 'max-age=604800' : 'no-cache' }); s.end(d); });
 });
 const rooms = new Map(), wss = new WebSocketServer({ server: srv, maxPayload: 16384 });
 const code = () => { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; };

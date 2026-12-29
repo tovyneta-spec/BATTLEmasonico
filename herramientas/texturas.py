@@ -150,7 +150,8 @@ if __name__ == '__main__':
     A, Nn = [q[0] for q in Q], [q[1] for q in Q]
     s2l = lambda x: np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
     def pack(a):
-        c = s2l(a[..., :3] / 255); g = np.maximum(c[..., 1], 1e-3); return np.dstack([np.clip(c[..., 0] / g * 132, 0, 255), a[..., 3], np.clip(c[..., 2] / g * 132, 0, 255), np.sqrt(g) * 255]).round().astype(np.uint8)
+        c = s2l(a[..., :3] / 255); g = np.maximum(c[..., 1], 1e-3); q = lambda k: (lambda d: np.clip((1 + np.sign(d) * np.maximum(np.abs(d) - .05, 0)) * 132, 0, 255))(c[..., k] / g - 1)  # los grises quedan neutros: BC3 solo tiene 5 bits de matiz
+        return np.dstack([q(0), a[..., 3], q(2), np.sqrt(g) * 255]).round().astype(np.uint8)
     def bc(img, mode, fmt):
         s = img.shape[0]; p = max(4, s); img = np.tile(img, (p // s, p // s, 1)); b = io.BytesIO(); Image.fromarray(img, mode).save(b, 'DDS', pixel_format=fmt); return b.getvalue()[-(p * p):]
     for f, S, mode, fmt in (('a', A, 'RGBA', 'DXT5'), ('n', Nn, 'RGB', 'BC5')):  # por nivel y, dentro, por capa
