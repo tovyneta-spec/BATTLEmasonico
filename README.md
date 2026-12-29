@@ -41,6 +41,8 @@ La ventana negra es el servidor: si se cierra, se acaba la partida.
 ## Dónde tocar
 
 - La decoración sigue el plano original y fotos públicas del colegio. Los interiores de los que no hay foto son inventados.
+- `public/materials.js`: materiales PBR, qué material tiene cada color y modo rápido. `herramientas/texturas.py` regenera `public/tex` (no hace falta para jugar).
+- Gráficos en Ajustes: «Máximos» usa siempre PBR, «Mínimos» el modo rápido, y «Automático» empieza en PBR y pasa al rápido si el equipo no llega.
 - `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
 - `public/shared/sim.js`: armas, objetos y movimiento.
 - `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.

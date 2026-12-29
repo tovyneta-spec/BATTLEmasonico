@@ -1,8 +1,8 @@
 // Construye la escena: todo el edificio va en unas pocas mallas para que dibujarlo cueste poco
-import * as T from './vendor/three.js'; import * as M from './shared/map.js';
+import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, luces } from './materials.js'; export { VC };
 const tc = new T.Color(); const lin = h => { tc.setHex(h); return [tc.r, tc.g, tc.b]; };
 export class Builder {
-  constructor() { this.p = []; this.c = []; this.i = []; }
+  constructor(sol = .35) { this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; this.sol = sol; }
   // Pared con cada cara a su manera. Tipos: 0 exterior (hormigón), 1 sala (blanco y viga de hormigón), 2 pasillo (madera con banco y luz)
   wall(s, front, back, door) {
     const cuts = { 0: [], 1: [2.75], 2: [.45, 2.05, 2.15], 3: [1.1, 2.2] }, tone = (k, y) => k === 3 ? (y > 1.1 && y < 2.2 ? 0xb3ac9d : 0xaaa394) : door ? (k ? s.band || s.col : 0xe3b92a) : !k ? 0xb0a898 : k === 1 ? (y > 2.75 ? 0xb0a898 : 0xe9e5dc) : y < .45 ? 0x8f5526 : y < 2.05 ? 0xcf8a43 : y < 2.15 ? 0xffe9b0 : 0xeeebe3;
@@ -14,7 +14,7 @@ export class Builder {
     const e = (...v) => this.quad(v, door ? 0xe3b92a : 0xc4bcab, [.72, .72, .78, .78]);
     e(w(1, s.y0, 1), w(1, s.y0, -1), w(1, s.y1, -1), w(1, s.y1, 1)); e(w(-1, s.y0, -1), w(-1, s.y0, 1), w(-1, s.y1, 1), w(-1, s.y1, -1)); e(w(-1, s.y1, 1), w(1, s.y1, 1), w(1, s.y1, -1), w(-1, s.y1, -1)); e(w(-1, s.y0, -1), w(1, s.y0, -1), w(1, s.y0, 1), w(-1, s.y0, 1));
   }
-  quad(v, col, k = [1, 1, 1, 1]) { const n = this.p.length / 3, l = lin(col); v.forEach((q, j) => { this.p.push(...q); this.c.push(l[0] * k[j], l[1] * k[j], l[2] * k[j]); }); this.i.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  quad(v, col, k = [1, 1, 1, 1]) { const n = this.p.length / 3, l = lin(col); face(this, v, col, this.sol); v.forEach((q, j) => { this.p.push(...q); this.c.push(l[0] * k[j], l[1] * k[j], l[2] * k[j]); }); this.i.push(n, n + 1, n + 2, n, n + 2, n + 3); }
   box(x, y, z, hx, hy, hz, col, c = 1, s = 0, ao = 1) {
     const w = (a, b, d) => [x + a * hx * c - d * hz * s, y + b * hy, z + a * hx * s + d * hz * c], lit = (nx, nz) => 0.66 + 0.2 * Math.abs(nx) + 0.1 * (nz > 0) + 0.06 * nx;
     const f = (nx, nz, ...v) => { const L = lit(nx * c - nz * s, nx * s + nz * c); this.quad(v, col, [L * ao, L * ao, L, L]); };
@@ -22,34 +22,18 @@ export class Builder {
     f(0, 1, w(-1, -1, 1), w(1, -1, 1), w(1, 1, 1), w(-1, 1, 1)); f(0, -1, w(1, -1, -1), w(-1, -1, -1), w(-1, 1, -1), w(1, 1, -1));
     this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]); return this;
   }
-  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
+  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return attrs(g, this); }
 }
-export const VC = new T.MeshBasicMaterial({ vertexColors: true });
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const noise = (g, w, h, a, n) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${a * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } };
-const teja = (g, w, h, k) => { for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) { const q = k * (.86 + Math.random() * .28), x = i * w / 10, y = j * h / 6; g.fillStyle = `rgb(${182 * q},${108 * q},${76 * q})`; g.fillRect(x, y, w / 10 + 1, h / 6 + 1); g.fillStyle = 'rgba(50,20,10,.42)'; g.fillRect(x, y, w / 34, h / 6 + 1); g.fillStyle = 'rgba(40,15,8,.25)'; g.fillRect(x, y, w / 10, 3); } };
-const TEX = {
-  tile: [5, (g, w, h) => { g.fillStyle = '#bdbbb4'; g.fillRect(0, 0, w, h); noise(g, w, h, .06, 1500); g.strokeStyle = 'rgba(90,90,85,.25)'; g.strokeRect(0, 0, w, h); }],
-  bark: [3, (g, w, h) => { g.fillStyle = '#80584b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = ['#94695a', '#6a453a', '#a27a68', '#5b6b35'][Math.random() < .06 ? 3 : i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 4, 3); } }],
-  gym: [4, (g, w, h) => { g.fillStyle = '#48a7d6'; g.fillRect(0, 0, w, h); noise(g, w, h, .05, 900); }],
-  blue: [6, (g, w, h) => { g.fillStyle = '#8fabc2'; g.fillRect(0, 0, w, h); noise(g, w, h, .08, 1200); }],
-  navy: [6, (g, w, h) => { g.fillStyle = '#4a80ba'; g.fillRect(0, 0, w, h); noise(g, w, h, .08, 1200); }],
-  conc: [1.6, (g, w, h) => { g.fillStyle = '#aaa59a'; g.fillRect(0, 0, w, h); noise(g, w, h, .1, 1500); g.strokeStyle = '#827d72'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); }],
-  stone: [3, (g, w, h) => { g.fillStyle = '#85837d'; g.fillRect(0, 0, w, h); noise(g, w, h, .2, 1300); g.strokeStyle = '#5f5d58'; g.lineWidth = 2; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g.strokeRect(j * w / 2 + (i % 2) * 30, i * h / 3, w / 2, h / 3); }],
-  grass: [5, (g, w, h) => { g.fillStyle = '#6fa04a'; g.fillRect(0, 0, w, h); noise(g, w, h, .22, 2600); }],
-  sand: [6, (g, w, h) => { g.fillStyle = '#d3c19c'; g.fillRect(0, 0, w, h); noise(g, w, h, .16, 2600); }],
-  slab: [2.4, (g, w, h) => { g.fillStyle = '#d9d5cb'; g.fillRect(0, 0, w, h); noise(g, w, h, .1, 900); g.strokeStyle = '#bdb8ac'; g.lineWidth = 2; g.strokeRect(0, 0, w / 2, h / 2); g.strokeRect(w / 2, h / 2, w / 2, h / 2); }],
-  asph: [6, (g, w, h) => { g.fillStyle = '#c9c7c1'; g.fillRect(0, 0, w, h); noise(g, w, h, .14, 1800); }],
-  rail: [1, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#dcc02f'; g.fillRect(0, 0, w, 18); g.fillRect(0, h - 40, w, 40); for (let i = 0; i < 8; i++) g.fillRect(i * w / 8, 0, 7, h); }],
-  teja: [2, (g, w, h) => teja(g, w, h, 1)], tejaS: [2, (g, w, h) => teja(g, w, h, .82)],
-  court: [4, (g, w, h) => { g.fillStyle = '#4dbba9'; g.fillRect(0, 0, w, h); noise(g, w, h, .12, 1800); }],
-  step: [2, (g, w, h) => { g.fillStyle = '#bdb8ac'; g.fillRect(0, 0, w, h); noise(g, w, h, .15, 800); g.strokeStyle = '#97917f'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }],
-  wood: [3, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = `hsl(30,48%,${56 + (i * 5 % 9)}%)`; g.fillRect(0, i * h / 8, w, h / 8); g.fillStyle = '#7d5227'; g.fillRect(0, i * h / 8, w, 1); g.fillRect((i * 53) % w, i * h / 8, 1, h / 8); } noise(g, w, h, .07, 500); }]
-};
+const railTex = canvas(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const bar = (x, y, a, b, v) => { const q = v ? g.createLinearGradient(x, 0, x + a, 0) : g.createLinearGradient(0, y, 0, y + b); for (const [p, c] of [[0, '#a8901c'], [.3, '#ead049'], [.55, '#dcc02f'], [1, '#927b14']]) q.addColorStop(p, c); g.fillStyle = q; g.fillRect(x, y, a, b); }; for (let i = 0; i < 8; i++) bar(i * w / 8, 0, 14, h, 1); bar(0, 0, w, 36); bar(0, h - 80, w, 80);
+  g.globalCompositeOperation = 'source-atop'; noise(g, w, h, .1, 5000); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(110,62,25,${Math.random() * .35})`; const y = Math.random() < .5 ? h - 82 + Math.random() * 12 : Math.random() * h; g.fillRect(Math.random() * w, y, 1 + Math.random() * 5, 2 + Math.random() * 9); } });
 const covers = M.solids.filter(s => s.roof && !s.gal), inside = (x, z) => covers.some(s => { const a = x - s.x, b = z - s.z; return Math.abs(a * s.c + b * s.s) < s.hx - s.m - .05 && Math.abs(-a * s.s + b * s.c) < s.hz - s.m - .05; });
 const side = (x, z) => { if (!inside(x, z)) return 0; const p = M.PX(x), q = M.PY(z); if (p > 748 && p < 985 && q > 482 && q < 635) return 1; const h = Math.hypot(p - 725, q - 460); if (p > 725 && q < 460 && h > 222) return 1; const r = M.rooms.find(r => r.type !== 'radial' && p > r.x0 && p < r.x1 && q > r.y0 && q < r.y1); return !r ? 2 : r.reg === 'COM' ? 3 : 1; };
+// ¿Le da el sol a este punto? Todo lo que queda bajo un techo o un porche, no
+const techos = M.solids.filter(s => s.roof).map(s => ({ ...s, ax: s.hx - (s.m || 0) - .02, az: s.hz - (s.m || 0) - .02 })), sol = (x, y, z) => { for (const s of techos) if (s.y0 > y - .05) { const a = x - s.x, b = z - s.z; if (Math.abs(a * s.c + b * s.s) < s.ax && Math.abs(-a * s.s + b * s.c) < s.az) return 0; } return 1; };
 export function buildWorld(scene) {
-  const chunks = {}, at = (x, z) => chunks[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)] ||= new Builder();
+  const chunks = {}, at = (x, z) => chunks[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)] ||= new Builder(sol);
   for (const s of M.solids) { if (s.hide) continue;
     const b = at(s.x, s.z), add = (lo, hi, col, g = 0, ao = 1) => b.box(s.x, (lo + hi) / 2, s.z, s.hx + g, (hi - lo) / 2, s.hz + g, col, s.c, s.s, ao);
     if (s.wall) b.wall(s, side(s.x - s.s * .7, s.z + s.c * .7), side(s.x + s.s * .7, s.z - s.c * .7), s.y0 > 2.6);
@@ -106,26 +90,26 @@ export function buildWorld(scene) {
   const hg = new T.TorusGeometry(.3, .03, 4, 12), hm = new T.MeshBasicMaterial({ color: 0xff6a2a });
   for (const d of alpha) { const m = new T.Mesh(hg, hm); m.position.set(d.x, d.y, d.z); m.rotation.x = Math.PI / 2; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   // Suelos
-  const F = {}; const fq = (mat, v, sc, uv) => { const f = F[mat] ||= { p: [], u: [], i: [] }, n = f.p.length / 3; v.forEach((q, j) => { f.p.push(...q); uv ? f.u.push(...uv[j]) : f.u.push(q[0] / sc, q[2] / sc); }); f.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
-  const rect = (x0, z0, x1, z1, y, mat) => fq(mat, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], TEX[mat][0]);
+  const nF = () => ({ p: [], u: [], i: [], c: [], n: [], t: [], m: [] }), F = nF(), RA = nF(); const fq = (mat, v, sc, uv) => { const s = SUELO[mat], f = s ? F : RA, n = f.p.length / 3, w = uv || v.map(q => [q[0] / sc, q[2] / sc]), l = s ? lin(s[2]) : [1, 1, 1]; face(f, v, 0, sol, w, s ? s[1] : 'paint'); v.forEach((q, j) => { f.p.push(...q); f.u.push(...w[j]); f.c.push(...l); }); f.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const rect = (x0, z0, x1, z1, y, mat) => fq(mat, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], SUELO[mat][0]);
   for (const f of M.floors) {
-    if (f.ring) { const [a, b] = f.ring; for (let k = 0; k < 12; k++) { const t0 = (-90 + k * 7.5) * D, t1 = t0 + 7.5 * D, P = (r, t) => [X(725 + r * Math.cos(t)), 0, Z(460 + r * Math.sin(t))]; fq(f.mat, [P(a, t0), P(a, t1), P(b, t1), P(b, t0)], TEX[f.mat][0]); } continue; }
+    if (f.ring) { const [a, b] = f.ring; for (let k = 0; k < 12; k++) { const t0 = (-90 + k * 7.5) * D, t1 = t0 + 7.5 * D, P = (r, t) => [X(725 + r * Math.cos(t)), 0, Z(460 + r * Math.sin(t))]; fq(f.mat, [P(a, t0), P(a, t1), P(b, t1), P(b, t0)], SUELO[f.mat][0]); } continue; }
     rect(f.x0, f.z0, f.x1, f.z1, f.y, f.mat);
     if (f.skirt) at(f.x0, f.z0).box((f.x0 + f.x1) / 2, f.y - .3, (f.z0 + f.z1) / 2, (f.x1 - f.x0) / 2, .295, (f.z1 - f.z0) / 2, 0xa39d8d);
   }
   const O = 150; for (const [x0, y0, x1, y1] of [[1118, 460, 1130, 930], [960, 915, 1130, 930], [549, 922, 722, 930]]) rect(X(x0), Z(y0), X(x1), Z(y1), -.03, 'sand'); rect(-O, -O, X(313), O, -.03, 'sand'); rect(X(1130), -O, O, O, -.03, 'sand'); rect(X(313), -O, X(1130), Z(190), -.03, 'sand'); rect(X(313), Z(930), X(1130), O, -.03, 'sand'); rect(X(725), Z(190), X(1130), Z(460), -.03, 'sand'); rect(X(313), Z(190), X(748), Z(705), -.03, 'slab');
   for (const d of M.decor) if (d.k === 'fence') railQ(d.x0, d.z0, d.x1, d.z1, .1); upperFloors(); for (const a of pabRail) railQ(...a);
-  for (const k in F) { const f = F[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(f.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(f.u, 2)); g.setIndex(f.i); g.computeBoundingSphere();
-    const t = new T.CanvasTexture(canvas(256, 256, TEX[k][1])); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = 'srgb'; const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, side: T.DoubleSide, alphaTest: k === 'rail' ? .4 : 0 })); m.matrixAutoUpdate = false; scene.add(m); }
+  const an = 8; { const mk = (f, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(f.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(f.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(f.c, 3)); attrs(g, f); g.setIndex(f.i); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.matrixAutoUpdate = false; scene.add(m); };
+    const t = new T.CanvasTexture(railTex); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = 'srgb'; t.anisotropy = an; mk(F, VF); mk(RA, barandilla(t)); luces(scene); }
   // Líneas de las pistas
-  const L = new Builder(), ln = (x0, z0, x1, z1, y) => L.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], 0xffffff);
+  const L = new Builder(sol), ln = (x0, z0, x1, z1, y) => L.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], 0xffffff);
   const court = (x0, y0, x1, y1, y, w = .06) => { const a = X(x0), b = X(x1), c = Z(y0), d = Z(y1), mx = (a + b) / 2, mz = (c + d) / 2; for (const x of [a, b]) ln(x - w, c, x + w, d, y); for (const z of [c, mz, d]) ln(a, z - w, b, z + w, y);
     for (const [z, s] of [[c, 1], [d, -1]]) { const e = z + s * 5.4; ln(mx - 2.4, Math.min(z, e), mx - 2.4 + 2 * w, Math.max(z, e), y); ln(mx + 2.4 - 2 * w, Math.min(z, e), mx + 2.4, Math.max(z, e), y); ln(mx - 2.4, e - w, mx + 2.4, e + w, y); }
     for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832, u = t + .27, p = (r, q) => [mx + r * Math.cos(q), y, mz + r * Math.sin(q)]; L.quad([p(1.8 - w, u), p(1.8 + w, u), p(1.8 + w, t), p(1.8 - w, t)], 0xffffff); } };
   court(558, 714, 714, 921, .02); court(769, 750, 901, 921, M.LOW + .02); court(800, 490, 932, 627, .02); for (const [a, b, c, d] of M.blue) court(a + 3, b + 3, c - 3, d - 3, .03);
-  scene.add(new T.Mesh(L.geo(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })));
+  scene.add(new T.Mesh(L.geo(), VF));
   for (const k in chunks) { const m = new T.Mesh(chunks[k].geo(), VC); m.matrixAutoUpdate = false; scene.add(m); }
-  for (const s of M.signs) { const t = new T.CanvasTexture(canvas(512, 80, (g, w, h) => { g.fillStyle = '#1f3b4d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 54px "Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.txt, w / 2, h / 2 + 3); })); t.colorSpace = 'srgb';
+  for (const s of M.signs) { const t = new T.CanvasTexture(canvas(512, 80, (g, w, h) => { g.fillStyle = '#1f3b4d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 54px "Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.txt, w / 2, h / 2 + 3); })); t.colorSpace = 'srgb'; t.anisotropy = an;
     const m = new T.Mesh(new T.PlaneGeometry(2.9, .45), new T.MeshBasicMaterial({ map: t })); m.position.set(s.x, s.y, s.z); m.rotation.y = s.rot; scene.add(m); }
 }
 // Zonas cerradas: suelo rojo y cortina en el borde

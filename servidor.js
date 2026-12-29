@@ -3,7 +3,7 @@ import http from 'http'; import fs from 'fs'; import os from 'os'; import path f
 import { WebSocketServer } from './lib/ws/wrapper.mjs';
 import { Room, FREEZE } from './partida.js';
 const PORT = +process.env.PORT || 3000, ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain', '.webp': 'image/webp' };
 export function lan() {
   const r = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l) if (i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254'))
     r.push([(/virtual|vmware|vethernet|wsl|docker|tailscale|vpn/i.test(n) ? 5 : 0) + (i.address.startsWith('192.168.') ? 0 : 1), i.address]);
@@ -13,7 +13,7 @@ const srv = http.createServer((q, s) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { s.writeHead(400); return s.end(); }
   const f = path.normalize(path.join(ROOT, u === '/' ? 'index.html' : u));
   if (!f.startsWith(ROOT + path.sep)) { s.writeHead(403); return s.end(); }
-  fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end('No existe'); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); s.end(d); });
+  fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end('No existe'); } s.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': u.startsWith('/tex/') ? 'max-age=604800' : 'no-cache' }); s.end(d); });
 });
 const rooms = new Map(), wss = new WebSocketServer({ server: srv, maxPayload: 16384 });
 const code = () => { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; };
