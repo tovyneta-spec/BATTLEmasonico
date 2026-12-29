@@ -74,6 +74,9 @@ wall(603, 190, 725, 190, { band: B.COM, wins: [[15, 55], [65, 105]] });
 wall(725, 160, 725, 450, { band: B.COM, doors: [94, 220], wins: [[125, 195], [240, 280]] });
 wall(603, 450, 725, 450, { band: B.COM, doors: [61], wins: [[12, 42], [80, 110]] });
 roof(603, 190, 725, 450); floor(603, 190, 725, 450, 'check');
+// Torre sobre las zonas comunes: solo sirve de referencia (posición aproximada)
+box(X(690), Z(405), 2.6, 2.6, H + 0.3, 11, 0xd9d3c4, { roof: 1 });
+for (const y of [5.6, 8, 10.4]) box(X(690), Z(405), 3.3, 3.3, y, y + 0.35, 0xa8a294, { roof: 1 });
 /* ---------- Ala radial (01, 22) y patio (23) ---------- */
 const P = (r, a) => [725 + r * Math.cos(a), 460 + r * Math.sin(a)];
 const D = Math.PI / 180;
