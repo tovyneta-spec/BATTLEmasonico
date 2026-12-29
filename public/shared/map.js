@@ -52,8 +52,8 @@ function wall(x1, y1, x2, y2, o = {}) {
   }
   seg(p, L, y0, h);
 }
-const roof = (x0, y0, x1, y1, h = H, col = 0xbdb8ac) =>
-  box(X((x0 + x1) / 2), Z((y0 + y1) / 2), (x1 - x0) * S / 2 + (h > H ? 0.2 : 0.95), (y1 - y0) * S / 2 + (h > H ? 0.2 : 0.95), h, h + 0.3, col, { roof: 1 });
+const roof = (x0, y0, x1, y1, h = H, gal = 0, col = 0xa9a294) =>
+  box(X((x0 + x1) / 2), Z((y0 + y1) / 2), (x1 - x0) * S / 2 + (h > H ? 0.2 : 0.95), (y1 - y0) * S / 2 + (h > H ? 0.2 : 0.95), h, h + 0.3, col, { roof: 1, gal, m: h > H ? 0.2 : 0.95 });
 const floor = (x0, y0, x1, y1, mat, y = 0) => floors.push({ x0: X(x0), z0: Z(y0), x1: X(x1), z1: Z(y1), y, mat });
 const sign = (px, py, txt, rot, y = 3.05) => signs.push({ x: X(px), z: Z(py), y, txt, rot });
 
@@ -67,16 +67,13 @@ wall(435, 190, 435, 450, { band: B.NO, doors: [42, 127, 215] });
 wall(475, 190, 475, 450, { band: B.NO, doors: [60, 145, 200] });
 for (const y of [275, 360, 450]) { wall(313, y, 435, y, { band: B.NO }); wall(475, y, 565, y, { band: B.NO }); }
 wall(565, 190, 565, 450, { band: B.NO, doors: [127, 215], wins: [[15, 65]] });
-roof(313, 190, 565, 480); floor(313, 190, 565, 480, 'tile'); floor(565, 190, 603, 480, 'stone');
+roof(313, 190, 565, 480); floor(313, 190, 565, 480, 'tile'); floor(565, 190, 603, 480, 'slab');
 /* ---------- Comedor (03) ---------- */
 wall(603, 190, 603, 450, { band: B.COM, doors: [60, 200], wins: [[90, 170]] });
 wall(603, 190, 725, 190, { band: B.COM, wins: [[15, 55], [65, 105]] });
 wall(725, 160, 725, 450, { band: B.COM, doors: [94, 220], wins: [[125, 195], [240, 280]] });
 wall(603, 450, 725, 450, { band: B.COM, doors: [61], wins: [[12, 42], [80, 110]] });
 roof(603, 190, 725, 450); floor(603, 190, 725, 450, 'check');
-// Torre sobre las zonas comunes: solo sirve de referencia (posición aproximada)
-box(X(690), Z(405), 2.6, 2.6, H + 0.3, 11, 0xd9d3c4, { roof: 1 });
-for (const y of [5.6, 8, 10.4]) box(X(690), Z(405), 3.3, 3.3, y, y + 0.35, 0xa8a294, { roof: 1 });
 /* ---------- Ala radial (01, 22) y patio (23) ---------- */
 const P = (r, a) => [725 + r * Math.cos(a), 460 + r * Math.sin(a)];
 const D = Math.PI / 180;
@@ -86,17 +83,17 @@ for (let k = 0; k < 6; k++) {
   w(222, { doors: [k % 2 ? 20 : 38] });
   w(300, { wins: [[12, 66]] });
   if (k) wall(...P(222, a0), ...P(300, a0), { band: B.RAD, doors: k === 3 ? [39] : [] });
-  const [cx, cy] = P(258, am); box(X(cx), Z(cy), 6.1, 5.35, H, H + 0.3, 0xbdb8ac, { roof: 1, rot: am });
-  const [dx, dy] = P(206, am); box(X(dx), Z(dy), 2.9, 3.75, H, H + 0.3, 0xbdb8ac, { roof: 1, rot: am });
+  const [cx, cy] = P(258, am); box(X(cx), Z(cy), 6.1, 5.35, H, H + 0.3, 0xa9a294, { roof: 1, rot: am, m: 0.95 });
+  const [dx, dy] = P(206, am); box(X(dx), Z(dy), 2.9, 3.75, H, H + 0.3, 0xa9a294, { roof: 1, rot: am, gal: 1 });
   rooms.push({ reg: 'RAD', type: 'radial', a: am, name: 'Aula' });
-  for (const t of [0, 7.5]) { const a = a0 + t * D, [ux, uy] = P(190, a); if (k + t) box(X(ux), Z(uy), 0.2, 0.2, 0, H, 0xe9e4d6, { rot: a }); }
+  for (const t of [0, 7.5]) { const a = a0 + t * D, [ux, uy] = P(190, a); if (k + t) box(X(ux), Z(uy), 0.2, 0.2, 0, H, 0xa9a294, { rot: a }); }
   if (k % 2 === 0) { const [hx, hy] = P(188, am); box(X(hx), Z(hy), 0.4, 2.2, 0, 0.95, 0x4f8a3e, { rot: am, leaf: 1 }); }
 }
 wall(947, 460, 1025, 460, { band: B.RAD });
-floors.push({ ring: [0, 190], mat: 'grass' }, { ring: [190, 300], mat: 'tile' });
+floors.push({ ring: [0, 190], mat: 'sand' }, { ring: [190, 300], mat: 'tile' });
 /* ---------- Galería norte del pabellón ---------- */
-roof(725, 460, 985, 482); floor(725, 460, 985, 482, 'stone');
-for (let x = 752; x < 915; x += 32) box(X(x), Z(460), 0.2, 0.2, 0, H, 0xe9e4d6);
+roof(725, 460, 985, 482, H, 1); floor(725, 460, 985, 482, 'stone');
+for (let x = 752; x < 915; x += 32) box(X(x), Z(460), 0.2, 0.2, 0, H, 0xa9a294);
 /* ---------- Pabellón (16) ---------- */
 wall(748, 482, 985, 482, { h: 6, band: B.PAB, doors: [60, 178] });
 wall(748, 482, 748, 635, { h: 6, band: B.PAB, doors: [76] });
@@ -121,26 +118,29 @@ roof(313, 480, 535, 930); floor(313, 480, 535, 930, 'tile');
 floor(535, 480, 748, 705, 'grass'); floor(603, 450, 725, 480, 'stone'); floor(565, 480, 748, 482, 'stone');
 floor(535, 480, 562, 705, 'stone', 0.01); floor(562, 678, 748, 705, 'stone', 0.01);
 floor(562, 574, 748, 592, 'stone', 0.01); floor(646, 480, 664, 678, 'stone', 0.01);
-roof(535, 482, 562, 705); roof(562, 678, 748, 705);
-for (let y = 500; y < 690; y += 30) box(X(561), Z(y), 0.2, 0.2, 0, H, 0xe9e4d6);
-for (let x = 592; x < 748; x += 30) box(X(x), Z(679), 0.2, 0.2, 0, H, 0xe9e4d6);
-box(X(655), Z(583), 1.5, 1.5, 0, 0.7, 0xcfc8b8); box(X(655), Z(583), 0.35, 0.35, 0.7, 1.9, 0xcfc8b8);
-decor.push({ k: 'water', x: X(655), z: Z(583), y: 0.72 });
+roof(535, 482, 562, 705, H, 1); roof(562, 678, 748, 705, H, 1);
+for (let y = 500; y < 690; y += 30) box(X(561), Z(y), 0.2, 0.2, 0, H, 0xa9a294);
+for (let x = 592; x < 748; x += 30) box(X(x), Z(679), 0.2, 0.2, 0, H, 0xa9a294);
+box(X(655), Z(583), 1.6, 1.6, 0, 0.6, 0xcfcac0); // jardinera
 for (const [x, y, w, d] of [[605, 540, 30, 5], [605, 620, 5, 30], [700, 530, 5, 32], [705, 625, 32, 5], [625, 650, 26, 5], [690, 505, 26, 5]])
   box(X(x), Z(y), w * S / 2, d * S / 2, 0, 1.15, 0x4f8a3e, { leaf: 1 });
 const tree = (x, y, s = 1) => { box(X(x), Z(y), 0.22, 0.22, 0, 2.6 * s, 0x7a5638); decor.push({ k: 'tree', x: X(x), z: Z(y), s }); };
-[[590, 515], [625, 595], [690, 560], [725, 655], [590, 655], [720, 500], [765, 330], [800, 390], [850, 420], [760, 420], [790, 300], [585, 320]].forEach(t => tree(t[0], t[1], 0.9 + (t[0] % 5) / 12));
+// Según la foto aérea: plátanos grandes en el patio, árbol denso y cipreses en el jardín
+for (const [x, y, s] of [[655, 583, 1.35], [775, 345, 1.9], [835, 400, 1.75], [772, 420, 1.6], [600, 520, 0.9], [715, 645, 1]]) tree(x, y, s);
+const cyp = (x, y, h = 7, out = 0) => { if (!out) box(X(x), Z(y), 0.35, 0.35, 0, 2, 0x3a4a2a); decor.push({ k: 'cyp', x: X(x), z: Z(y), h }); };
+cyp(690, 545, 7); cyp(588, 640, 6.5); cyp(757, 697, 10); cyp(590, 462, 6);
 for (const [x, y, r] of [[830, 350, .8], [775, 370, 0], [625, 560, 0], [690, 610, 1.57], [585, 250, 1.57], [585, 400, 1.57], [860, 665, 0]])
-  box(X(x), Z(y), 0.9, 0.25, 0, 0.5, 0x9a6a3c, { rot: r });
+  box(X(x), Z(y), 0.9, 0.25, 0, 0.5, 0xd3cfc6, { rot: r });
 /* ---------- Pistas y gradas (10, 13, 14, 28) ---------- */
 floor(535, 705, 549, 930, 'stone'); floor(549, 705, 723, 930, 'court'); floor(760, 705, 950, 930, 'court', LOW);
-wall(535, 930, 950, 930, { y0: LOW, h: 3, col: 0xb96f4c });
+box(X(742.5), Z(932), 207.5 * S, 0.5, LOW, 2.2, 0x3f6b34, { leaf: 1 }); // seto del fondo
+for (const [a, b] of [[712, 775], [812, 860]]) box(X(724), Z((a + b) / 2), 0.05, (b - a) * S / 2, 0, 0.95, 0xe3c33a); // barandilla sobre las gradas
 for (let i = 0; i < 5; i++) {
   floors.push({ x0: X(723 + i * 7.4), z0: Z(705), x1: X(730.4 + i * 7.4), z1: Z(930), y: -0.25 * (i + 1), mat: 'step', skirt: 1 });
   floors.push({ x0: X(905), z0: Z(705 + i * 8), x1: X(950), z1: Z(713 + i * 8), y: -0.25 * (i + 1), mat: 'step', skirt: 1 });
 }
 decor.push({ k: 'cliff', x0: X(723), x1: X(950), z: Z(705) });
-for (const [a, b] of [[765, 805], [830, 895]]) box(X((a + b) / 2), Z(703), (b - a) * S / 2, 0.08, 0, 0.95, 0x2f5f8f);
+for (const [a, b] of [[765, 805], [830, 895]]) box(X((a + b) / 2), Z(703), (b - a) * S / 2, 0.08, 0, 0.95, 0xe3c33a);
 const hoop = (px, py, dir, y) => { box(X(px), Z(py), 0.12, 0.12, y, y + 3, 0x555b66); box(X(px), Z(py) + dir * 0.5, 0.9, 0.06, y + 2.7, y + 3.8, 0xffffff);
   decor.push({ k: 'hoop', x: X(px), z: Z(py) + dir * 0.85, y: y + 2.95 }); };
 hoop(636, 712, 1, 0); hoop(636, 923, -1, 0); hoop(840, 712, 1, LOW); hoop(840, 923, -1, LOW);
@@ -159,6 +159,13 @@ wall(1025, 460, 1130, 460, { band: B.EST }); wall(1025, 460, 1025, 930, { band: 
 wall(1130, 460, 1130, 930, { band: B.EST, wins: [[75, 130], [160, 215], [245, 295], [325, 375], [405, 455]] });
 for (const y of [520, 605, 690, 770, 850]) wall(1025, y, 1130, y, { band: B.EST });
 roof(985, 460, 1130, 930); roof(950, 705, 985, 930); floor(985, 460, 1130, 930, 'tile'); floor(950, 705, 985, 930, 'tile');
+
+/* ---------- Plantas altas (solo exterior): volúmenes de la foto aérea ---------- */
+// [x0, y0, x1, y1, plantas, número de faldones a lo largo de y]
+export const upper = [[313, 190, 565, 452, 1, 1], [313, 575, 535, 930, 1, 3], [428, 452, 542, 562, 4, 1], [985, 460, 1130, 930, 2, 2]];
+export const FH = 2.9, IN = 1.5;
+for (const [x0, y0, x1, y1, n] of upper) box(X((x0 + x1) / 2), Z((y0 + y1) / 2), (x1 - x0) * S / 2 - IN + 0.6, (y1 - y0) * S / 2 - IN + 0.6, H + 0.3, H + 0.3 + FH * n, 0x9c9586, { roof: 1, gal: 1 });
+for (let k = 0; k < 6; k++) { const a = (-82.5 + k * 15) * D, [cx, cy] = P(262, a); box(X(cx), Z(cy), 3.7, 4.75, H + 0.3, H + 0.3 + FH, 0x9c9586, { roof: 1, gal: 1, rot: a }); }
 
 /* ---------- Habitaciones y muebles ---------- */
 const R = (reg, x0, y0, x1, y1, type, name) => rooms.push({ reg, x0, y0, x1, y1, type, name });
