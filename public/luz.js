@@ -1,9 +1,9 @@
 // Luz del juego: sol, cielo, rejilla 3D de luz indirecta precalculada (tex/luz.bin.gz, la genera herramientas/luz.mjs), sombras y reflejos.
 import * as T from './vendor/three.js';
-// Rejilla: 35 cm en planta; en altura, capas cada 50 cm hasta el techo de la planta baja y cada 1,5 m por encima
-export const G3 = { x: -56, z: -53, d: .35, nx: 372, nz: 292, ny: 20, y0: -2.28, k: 12, max: 2 }; // la luz se guarda como (L/max)^0,4 y se lee al cuadrado: abre las zonas oscuras sin tocar las claras
-export const alturaCapa = i => i <= G3.k ? G3.y0 + i * .5 : G3.y0 + G3.k * .5 + (i - G3.k) * 1.5;
-const capaDe = y => { const c = G3.y0 + G3.k * .5; return y < c ? (y - G3.y0) / .5 : G3.k + (y - c) / 1.5; };
+// Rejilla: 35 cm en planta; en altura, capas cada 50 cm hasta el techo de la planta baja y cada metro por encima
+export const G3 = { x: -56, z: -53, d: .35, nx: 372, nz: 292, ny: 23, y0: -2.28, k: 12, dy: 1, max: 2 }; // la luz se guarda como (L/max)^0,4 y se lee al cuadrado: abre las zonas oscuras sin tocar las claras
+export const alturaCapa = i => i <= G3.k ? G3.y0 + i * .5 : G3.y0 + G3.k * .5 + (i - G3.k) * G3.dy;
+const capaDe = y => { const c = G3.y0 + G3.k * .5; return y < c ? (y - G3.y0) / .5 : G3.k + (y - c) / G3.dy; };
 // Radiancias en unidades del juego: una superficie blanca con luz 1 devuelve 1
 // directa: parte de la fuerza que llega como luz directa en pantalla; la rejilla usa la fuerza entera y así las sombras conservan detalle
 export const SOL = { pos: [38, 62, 46], color: 0xfff1dc, fuerza: 2.3, directa: .87 }, HORIZONTE = [.60, .74, .86];
@@ -26,8 +26,9 @@ uniform highp mat4 mT;
 uniform float uT;
 uniform float uC;
 uniform float uG;
-vec3 rejilla(vec3 p) { float y = p.y < ${f(alturaCapa(G3.k))} ? (p.y - ${f(G3.y0)}) * 2. : ${f(G3.k)} + (p.y - ${f(alturaCapa(G3.k))}) / 1.5; return vec3((p.x - ${f(G3.x)}) / ${f(G3.nx * G3.d)}, (y + .5) / ${f(G3.ny)}, (p.z - ${f(G3.z)}) / ${f(G3.nz * G3.d)}); }
+vec3 rejilla(vec3 p) { float y = p.y < ${f(alturaCapa(G3.k))} ? (p.y - ${f(G3.y0)}) * 2. : ${f(G3.k)} + (p.y - ${f(alturaCapa(G3.k))}) / ${f(G3.dy)}; return vec3((p.x - ${f(G3.x)}) / ${f(G3.nx * G3.d)}, (y + .5) / ${f(G3.ny)}, (p.z - ${f(G3.z)}) / ${f(G3.nz * G3.d)}); }
 float sombra1(vec3 q) { return textureLod(tS, q, 0.); }
+float sombra2(vec3 q) { vec2 p = vec2(.8, .5) / vec2(textureSize(tS, 0)); return .5 * (sombra1(q + vec3(p, 0.)) + sombra1(q - vec3(p, 0.))); }
 vec3 enSombra(vec3 g) { return (mS * vec4(vW + g * .07, 1.)).xyz - vec3(0., 0., .0003); }
 // Cuatro lecturas bastan a pleno sol o a plena sombra; en el borde, rejilla continua de nueve: penumbra estable de unos 25 cm
 float penumbra(vec3 q) {
@@ -43,6 +44,11 @@ float contacto(vec3 p, vec3 n) {
 }
 bool fuera(vec3 q) { return q.x < .002 || q.y < .002 || q.x > .998 || q.y > .998 || q.z > 1.; }
 `;
+// Etalonado: ACES y, encima, medios algo más limpios, sombras un punto frías y luces un punto cálidas. El tramado evita bandas en cielo y paredes
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = ACESFilmicToneMapping(color); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, .96 + .08 * smoothstep(.0, .3, l) * (1. - smoothstep(.5, 1., l)));
+  c *= mix(vec3(.975, .995, 1.04), vec3(1.015, 1., .975), smoothstep(.02, .6, l)); c += .0035 * (1. - smoothstep(0., .12, l));
+  return clamp(c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .004 * sqrt(l + .01), 0., 1.); }`);
 const cubo = n => { const c = new T.WebGLCubeRenderTarget(n, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); return c; };
 let sol, alfa = null, expo = 1.15;
 export function luces(scene) {

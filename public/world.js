@@ -1,10 +1,10 @@
 // Construye la escena: todo el edificio va en unas pocas mallas para que dibujarlo cueste poco
-import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla } from './materials.js'; import { luces } from './luz.js'; export { VC };
+import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO } from './materials.js'; import { luces } from './luz.js'; export { VC };
 const tc = new T.Color(); const lin = h => { tc.setHex(h); return [tc.r, tc.g, tc.b]; };
 export class Builder {
-  constructor(fino = 1) { this.fino = fino; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
+  constructor(fino = 1) { this.fino = fino; this.z = 0; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
   // Pared con cada cara a su manera. Tipos: 0 exterior (hormigón), 1 sala (blanco y viga de hormigón), 2 pasillo (madera con banco y luz)
-  wall(s, front, back, door) {
+  wall(s, front, back, door) { this.z = door ? 1 : 0;
     const cuts = { 0: [], 1: [2.75], 2: [.45, 2.05, 2.15], 3: [1.1, 2.2] }, tone = (k, y) => k === 3 ? (y > 1.1 && y < 2.2 ? 0xb3ac9d : 0xaaa394) : door ? (k ? s.band || s.col : 0xe3b92a) : !k ? 0xb0a898 : k === 1 ? (y > 2.75 ? 0xb0a898 : 0xe9e5dc) : y < .45 ? 0x8f5526 : y < 2.05 ? 0xcf8a43 : y < 2.15 ? 0xffe9b0 : 0xeeebe3;
     const w = (a, y, d) => [s.x + a * s.hx * s.c - d * s.hz * s.s, y, s.z + a * s.hx * s.s + d * s.hz * s.c];
     for (const d of [1, -1]) { const k = d > 0 ? front : back, ys = [s.y0, ...cuts[k].filter(y => y > s.y0 + .01 && y < s.y1 - .01), s.y1], L = .8 + .12 * Math.abs(s.s) + (d > 0 ? .06 : 0);
@@ -12,7 +12,7 @@ export class Builder {
       if (k === 2 && s.y0 < .1 && !door) for (let a = -s.hx + .45; a < s.hx - .3; a += .9) { const o = d * (s.hz + .012); this.box(s.x + a * s.c - o * s.s, Math.min(s.y1, 2.05) / 2, s.z + a * s.s + o * s.c, .025, Math.min(s.y1, 2.05) / 2, .012, 0x9a5f2a, s.c, s.s); }
       if (!k && s.y0 <= 0 && s.y1 >= 3.3 && s.hx > 1.5) { const n = Math.floor(s.hx * 2 / 2.7); for (let i = 0; i < n; i++) { const a = (i + .5 - n / 2) * 2.7, o = d * (s.hz + .02), q = (y, hy, c, hx, e = 0) => this.box(s.x + a * s.c - (o + d * e) * s.s, y, s.z + a * s.s + (o + d * e) * s.c, hx, hy, .02, c, s.c, s.s); q(1.75, .78, 0xf0efeb, 1); q(1.75, .72, i % 3 ? 0xdcdbd5 : 0x4a5c69, .93, .03); } } }
     const e = (...v) => this.quad(v, door ? 0xe3b92a : 0xc4bcab, [.72, .72, .78, .78]);
-    e(w(1, s.y0, 1), w(1, s.y0, -1), w(1, s.y1, -1), w(1, s.y1, 1)); e(w(-1, s.y0, -1), w(-1, s.y0, 1), w(-1, s.y1, 1), w(-1, s.y1, -1)); e(w(-1, s.y1, 1), w(1, s.y1, 1), w(1, s.y1, -1), w(-1, s.y1, -1)); e(w(-1, s.y0, -1), w(1, s.y0, -1), w(1, s.y0, 1), w(-1, s.y0, 1));
+    e(w(1, s.y0, 1), w(1, s.y0, -1), w(1, s.y1, -1), w(1, s.y1, 1)); e(w(-1, s.y0, -1), w(-1, s.y0, 1), w(-1, s.y1, 1), w(-1, s.y1, -1)); e(w(-1, s.y1, 1), w(1, s.y1, 1), w(1, s.y1, -1), w(-1, s.y1, -1)); e(w(-1, s.y0, -1), w(1, s.y0, -1), w(1, s.y0, 1), w(-1, s.y0, 1)); this.z = 0;
   }
   quad(v, col, k = [1, 1, 1, 1]) { const n = this.p.length / 3, l = lin(col); face(this, v, col); const mx = Math.max(...k); v.forEach((q, j) => { this.p.push(...q); const e = k[j] / mx; this.c.push(l[0] * e, l[1] * e, l[2] * e); }); this.i.push(n, n + 1, n + 2, n, n + 2, n + 3); }
   box(x, y, z, hx, hy, hz, col, c = 1, s = 0, ao = 1) {
@@ -20,7 +20,10 @@ export class Builder {
     const f = (nx, nz, ...v) => { const L = lit(nx * c - nz * s, nx * s + nz * c); this.quad(v, col, [L * ao, L * ao, L, L]); };
     f(1, 0, w(1, -1, 1), w(1, -1, -1), w(1, 1, -1), w(1, 1, 1)); f(-1, 0, w(-1, -1, -1), w(-1, -1, 1), w(-1, 1, 1), w(-1, 1, -1));
     f(0, 1, w(-1, -1, 1), w(1, -1, 1), w(1, 1, 1), w(-1, 1, 1)); f(0, -1, w(1, -1, -1), w(-1, -1, -1), w(-1, 1, -1), w(1, 1, -1));
-    this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]); return this;
+    this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]);
+    // Copas y setos: mismas caras, con las normales de las esquinas algo abiertas para que la luz ruede por el cubo
+    if (HECHO[col] === 'leaf') for (let i = this.p.length / 3 - 24; i < this.p.length / 3; i++) { const v = [0, 1, 2].map(a => this.p[i * 3 + a] - [x, y, z][a]), l = Math.hypot(...v) || 1, n = [0, 1, 2].map(a => this.n[i * 4 + a] / 127 + .75 * v[a] / l), m = Math.hypot(...n); for (let a = 0; a < 3; a++) this.n[i * 4 + a] = n[a] / m * 127; }
+    return this;
   }
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return attrs(g, this); }
 }

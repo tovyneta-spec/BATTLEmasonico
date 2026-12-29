@@ -64,9 +64,9 @@ lin2s = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-6)
 half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
 
 @layer
-def paint():  # pintura con piel de naranja, roces y desconchones mínimos
-    h = noise(.6, 40, 160) * .22 + noise(1.6, 2, 12) * .25; s = lines(70, 160, .9); g = noise(1.5, 1, 40)
-    return gray(1 + g * .025 - s * .1), h - s * .7, .5 + g * .06 + s * .22
+def paint():  # pintura esmaltada: rodillo fino, zonas más gastadas, roces y algún desconchón
+    h = noise(.7, 40, 160) * .18 + noise(1.6, 2, 12) * .25; s = lines(60, 160, .9); g = noise(1.6, 1, 30); d = spots(14, 1.5, 6, .3); gas = ss(.7, 2, noise(1.4, 2, 40))
+    return gray(1 + g * .03 - gas * .045 - s * .08 - d * .28), h - s * .5 - d * 2, .46 + g * .05 + gas * .16 + s * .18 + d * .3
 @layer
 def concrete():  # hormigón visto con la huella del encofrado de tablas (12 tablas por paño)
     n = 12; r = np.floor(yy * n).astype(int); v = yy * n % 1; e = np.minimum(v, 1 - v); t = rng.standard_normal(n)[r]; o = rng.standard_normal(n)[r]
@@ -76,9 +76,9 @@ def concrete():  # hormigón visto con la huella del encofrado de tablas (12 tab
     c = gray(1 + t * .06 + big * .035 + grain * .04 + fine * .03 + lech * .06 - seam * .15 - end * .16 - pits * .34 - drip * .045 + fin * .06); c = tint(c, np.clip(big, 0, 2) * .3, 1.02, 1, .97)
     return c, o * 1.1 + grain * .95 + fine * .25 - seam * 3 + fin * 4 - end * 2.5 - pits * 5 + big * .5, .86 + big * .03 - grain * .03 - lech * .14 + pits * .08
 @layer
-def plaster():  # pared pintada con rodillo
-    h = noise(.5, 30, 130) * .55 + noise(.4, 130, 420) * .25; g = noise(1.8, 1, 14); s = lines(26, 120, 1); d = spots(26, 2, 7)
-    return gray(1 + g * .02 + noise(.6, 60, 400) * .012 - s * .06 - d * .05), h + g * .8 - d * 1.4, .8 + g * .035
+def plaster():  # pared pintada con rodillo, con parches repasados
+    h = noise(.5, 30, 130) * .5 + noise(.4, 130, 420) * .2; g = noise(1.7, 2, 14); s = lines(20, 120, 1); d = spots(20, 2, 6); par = ss(.6, 1.2, noise(1.9, 2, 10))
+    return gray(1 + g * .02 + par * .022 + noise(.6, 60, 400) * .014 - s * .05 - d * .06), h + g * .7 + par * .6 - d * 1.4, .80 + g * .03 - par * .07
 @layer
 def wood():  # chapa barnizada: veta alargada a lo largo de X, anillos finos de ancho irregular y algún nudo
     w = noise(2.1, 1, 8, .16, 1) * .016 + noise(1.6, 2, 30, .1, 1) * .0025; k = np.zeros((G, G))
@@ -91,17 +91,17 @@ def steel():  # acero inoxidable cepillado, con velo de uso
     f = noise(.35, 8, 500, .012, 1); g = noise(1.7, 1, 16); s = lines(40, 200, .8, .1); velo = ss(.4, 1.8, noise(1.6, 2, 24)); return gray(1 + f * .045 + g * .02 + s * .05 - velo * .03), f * .16 + s * .3, .33 + f * .05 + g * .03 + velo * .1 + s * .1
 @layer
 def leaf():  # seto: hojas superpuestas
-    h = np.full((G, G), -9.); c = np.ones((G, G, 3)) * .22
-    for i in range(3400):
-        x, y, a, L = *rng.random(2) * G, rng.random() * 6.283, 17 + rng.random() * 15; W = L * .46; k = int(L) + 2; iy, ix = np.arange(int(y) - k, int(y) + k + 1), np.arange(int(x) - k, int(x) + k + 1)
+    h = np.full((G, G), -9.); c = np.ones((G, G, 3)) * .24; mata = noise(1.9, 3, 9)  # las hojas se agrupan en matas claras y oscuras
+    for i in range(2500):
+        x, y, a, L = *rng.random(2) * G, rng.random() * 6.283, 21 + rng.random() * 17; W = L * .46; k = int(L) + 2; iy, ix = np.arange(int(y) - k, int(y) + k + 1), np.arange(int(x) - k, int(x) + k + 1)
         u = (ix[None] - x) * np.cos(a) + (iy[:, None] - y) * np.sin(a); v = -(ix[None] - x) * np.sin(a) + (iy[:, None] - y) * np.cos(a); wd = W * np.sqrt(np.clip(1 - (u / L) ** 2, 0, 1)) * (1 - .25 * u / L)
-        z = i / 3400 * 9 + u / L * 2 * rng.standard_normal() + (1 - np.abs(v) / np.maximum(wd, .1)) * 2.2 - 2.2 * (np.abs(v) < 1.1); sub = np.ix_(iy % G, ix % G); m = (np.abs(v) < wd) & (z > h[sub]); b = .55 + .6 * i / 3400 + .18 * rng.standard_normal()
+        z = i / 2500 * 9 + u / L * 2 * rng.standard_normal() + (1 - np.abs(v) / np.maximum(wd, .1)) * 2.2 - 2.2 * (np.abs(v) < 1.1); sub = np.ix_(iy % G, ix % G); m = (np.abs(v) < wd) & (z > h[sub]); b = .55 + .6 * i / 2500 + .12 * rng.standard_normal() + .13 * mata[int(y) % G, int(x) % G]
         col = np.array([1 + .25 * rng.random(), 1.03, .78 + .3 * rng.random()]) * max(b, .3); cc = c[sub]; cc[m] = col * (1 - .22 * (np.abs(v) < 1.1)[m][:, None]); c[sub] = cc; hh = h[sub]; hh[m] = z[m]; h[sub] = hh
-    h = np.maximum(h, -3); return c, blur(h, .8) * 1.5, .62 - .1 * ss(0, 9, h)
+    h = np.maximum(h, -3); c = c * .9 + .1 * c.mean(); return c, blur(h, 1.1) * 1.4 + mata * 4, .62 - .1 * ss(0, 9, h)
 @layer
-def trunk():  # corteza de árbol
-    d1, e, i = cells(150); r = noise(1.2, 3, 300, 1, .18); f = noise(.8, 40, 500, 1, .4); cr = 1 - ss(-.9, -.1, r); g = noise(1.8, 1, 8)
-    return tint(gray(1 + r * .12 + f * .06 - cr * .35 + g * .08), np.clip(g, 0, 2) * .4, .95, 1, .95), r * 4 + f * .8 - cr * 3, .93 - r * .02
+def trunk():  # corteza en placas alargadas con grietas profundas
+    r = noise(1.2, 3, 300, 1, .16); f = noise(.8, 40, 500, 1, .35); cr = 1 - ss(-1, -.15, r); g = noise(1.8, 1, 8); pl = ss(.2, 1.4, r); q = noise(1.1, 4, 60, 1, .4)
+    c = tint(gray(1 + r * .10 + f * .07 - cr * .42 + g * .06 + pl * .12 + q * .05), np.clip(g, 0, 2) * .4, .95, 1, .95); return tint(c, cr, 1.06, .96, .88), r * 3.6 + f * .8 - cr * 4 + pl * 1.2, .92 - pl * .1
 @layer
 def glass():  # vidrio con ondulación y polvo muy leves
     s = np.clip(noise(1.5, 1, 30), 0, 3); return gray(1 + s * .03), noise(2.6, 1, 5) * .7, .035 + s * .035 + lines(14, 180, 1.5) * .08
