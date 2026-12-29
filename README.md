@@ -12,6 +12,10 @@ La ventana negra es el servidor: si se cierra, se acaba la partida.
 
 **Si a los demás no les abre:** comprobad que estáis en la misma wifi (no en la de invitados) y que la red figura como *Privada* en Windows.
 
+## Jugar por internet
+
+El repositorio lleva un `Dockerfile`. En Northflank (o similar): servicio con construcción por Dockerfile, puerto **3000** en **HTTP** y público, y **una sola instancia**, porque las salas viven en la memoria del servidor. Cada vez que se despliega se cortan las partidas en curso.
+
 ## Controles
 
 | Tecla | Acción |

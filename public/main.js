@@ -21,7 +21,7 @@ const send = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 function ui(v) { view = v; show('#home', v === 'home'); show('#lobby', v === 'lobby'); show('#end', v === 'end'); show('#hud', v === 'play' || v === 'end'); if (v !== 'play') { show('#pause', false); document.exitPointerLock?.(); } }
 function connect(code) {
   cfg.name = $('#name').value.trim(); save(); if (!cfg.name) { $('#name').focus(); return toast('Escribe tu nombre'); } unlock(); if (ws) { ws.onclose = null; ws.close(); }
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); ws.onopen = () => send({ t: 'join', name: cfg.name, code }); ws.onmessage = e => on(JSON.parse(e.data)); ws.onclose = () => { toast('Se ha cortado la conexión con el portátil que hace de servidor', 8000); cleanup(); ui('home'); };
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); ws.onopen = () => send({ t: 'join', name: cfg.name, code }); ws.onmessage = e => on(JSON.parse(e.data)); ws.onclose = () => { toast('Se ha cortado la conexión con el servidor', 8000); cleanup(); ui('home'); };
 }
 const wantCode = new URLSearchParams(location.search).get('sala'); $('#name').value = cfg.name; if (wantCode) { $('#create').textContent = `Entrar en la sala ${wantCode.toUpperCase()}`; $('#join').closest('label').classList.add('h'); }
 $('#create').onclick = () => connect(wantCode || ''); $('#join').onclick = () => $('#code').value.trim().length === 4 ? connect($('#code').value.trim()) : toast('El código tiene 4 letras'); $('#code').onkeydown = e => e.key === 'Enter' && $('#join').click(); $('#name').onkeydown = e => e.key === 'Enter' && $('#create').click();

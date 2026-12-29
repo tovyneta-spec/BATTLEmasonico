@@ -31,7 +31,7 @@ export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new
 const gris = (r, g, b, a) => { const t = new T.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 const U = { tA: { value: gris(132, 190, 132, 118) }, tN: { value: gris(127, 127, 255, 255) }, uK: { value: 1 / .214 } }; U.tA.value.colorSpace = U.tN.value.colorSpace = T.NoColorSpace;
 const filtro = (t, an) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-const N = 512, D = CAPAS.length, V = '4';
+const N = 512, D = CAPAS.length, V = '5';
 async function comprimida(R, f, formato, color, an) {
   const r = await fetch(`tex/${f}.bin?v=${V}`); if (!r.ok) throw new Error(f); const d = new Uint8Array(await r.arrayBuffer()), mips = []; let p = 0;
   for (let s = N; s >= 1; s >>= 1) { const b = Math.max(4, s) ** 2 * D; mips.push({ data: d.subarray(p, p + b), width: s, height: s }); p += b; } if (p !== d.length) throw new Error('tamaño de ' + f);
