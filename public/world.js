@@ -51,11 +51,14 @@ export function buildWorld(scene) {
   // Vigas de hormigón marcando el ritmo de los aleros
   for (let y = 200; y < 930; y += 19) { at(-50, y - 560).box(X(313) - .75, M.H - .13, Z(y), .75, .13, .09, 0xa8a294); if (y > 460) at(50, y - 560).box(X(1130) + .75, M.H - .13, Z(y), .75, .13, .09, 0xa8a294); if (y > 485 && y < 700) at(-10, y - 560).box(X(548), M.H - .13, Z(y), 1.8, .13, .09, 0xa8a294); }
   for (let a = -88; a < 0; a += 3.75) { const c = Math.cos(a * D), s = Math.sin(a * D); for (const [r, l] of [[204, 2.2], [306, .8]]) at(50, -50).box(X(725 + r * c), M.H - .13, Z(460 + r * s), l, .13, .09, 0xa8a294, c, s); }
-  for (let x = 770; x < 980; x += 27) at(5, x < 9 ? 1 : -1).box(X(x), 5.75, Z(558), .14, .25, 9.9, 0x8d5a34);
+  { const b = at(5, -1), C = 0x8a8375, x0 = X(748), x1 = X(985), z0 = Z(482), z1 = Z(635), mz = (z0 + z1) / 2, n = 7, w = (x1 - x0) / n; b.box((x0 + x1) / 2, 5.7, mz, (x1 - x0) / 2, .3, .16, C); // nervios en rombo
+    for (let i = 0; i < n; i++) for (const [a, e] of [[i, i + .5], [i + 1, i + .5]]) for (const q of [z0, z1]) { const ax = x0 + a * w, bx = x0 + e * w, L = Math.hypot(bx - ax, mz - q); b.box((ax + bx) / 2, 5.8, (q + mz) / 2, L / 2, .2, .1, C, (bx - ax) / L, (mz - q) / L); }
+    for (const [z, s] of [[z0, 1], [z1, -1]]) { b.box((x0 + x1) / 2, 3.35, z + s * .75, (x1 - x0) / 2 - .15, .1, .62, 0xa39c8d); for (const h of [.35, .7, 1]) b.box((x0 + x1) / 2, 3.45 + h, z + s * 1.34, (x1 - x0) / 2 - .15, .025, .025, 0xe3c33a); b.box((x0 + x1) / 2, 3.35, z + s * 1.4, (x1 - x0) / 2 - .15, .11, .03, 0xe3b92a); for (let k = 0; k <= n; k++) b.box(x0 + .3 + k * (w - .09), 3, z + s * .35, .16, 3, .22, C); } }
+  for (const s of M.solids) if (s.hx === .2 && s.hz === .2 && s.y1 === M.H) at(s.x, s.z).box(s.x, 3.05, s.z, .42, .35, .3, 0xb0a898, s.c, s.s).box(s.x, 2.55, s.z, .3, .2, .25, 0xa9a294, s.c, s.s); // pilares acampanados
   const cypress = (b, x, z, h) => { b.box(x, h * .45, z, .55, h * .4, .55, 0x35522c, .9, .43, .7).box(x, h * .9, z, .3, h * .1, .3, 0x3d5c32, .6, .8, .8); };
   const YE = 0xe3c33a, CO = 0xa39c8d, rail = (b, x0, z0, x1, z1, y) => { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (const h of [.35, .7, 1.02]) { const t = h > 1 ? .045 : .02; b.box(cx, y + h, z0, w / 2, t, t, YE).box(cx, y + h, z1, w / 2, t, t, YE).box(x0, y + h, cz, t, t, d / 2, YE).box(x1, y + h, cz, t, t, d / 2, YE); } };
   // Tejado de teja a cuatro aguas
-  const hip = (x0, z0, x1, z1, y, h) => { const w = x1 - x0, d = z1 - z0, i = Math.min(w, d) / 2, a = w > d ? [x0 + i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z0 + i], b = w > d ? [x1 - i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z1 - i], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], E = [x0, y, z1]; const S = Math.hypot(i, h) / 2, f = (m, p, q, r, s) => { const ax = p[0] !== q[0] ? 0 : 2, u = v => v[ax] / 2; fq(m, [p, q, r, s], 1, [[u(p), 0], [u(q), 0], [u(r), S], [u(s), S]]); };
+  const hip = (x0, z0, x1, z1, y, h) => { { const b = at((x0 + x1) / 2, (z0 + z1) / 2), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; b.box(cx, y - .06, z0, (x1 - x0) / 2, .07, .05, YE).box(cx, y - .06, z1, (x1 - x0) / 2, .07, .05, YE).box(x0, y - .06, cz, .05, .07, (z1 - z0) / 2, YE).box(x1, y - .06, cz, .05, .07, (z1 - z0) / 2, YE); } const w = x1 - x0, d = z1 - z0, i = Math.min(w, d) / 2, a = w > d ? [x0 + i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z0 + i], b = w > d ? [x1 - i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z1 - i], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], E = [x0, y, z1]; const S = Math.hypot(i, h) / 2, f = (m, p, q, r, s) => { const ax = p[0] !== q[0] ? 0 : 2, u = v => v[ax] / 2; fq(m, [p, q, r, s], 1, [[u(p), 0], [u(q), 0], [u(r), S], [u(s), S]]); };
     if (w > d) { f('teja', E, C, b, a); f('tejaS', B, A, a, b); f('teja', C, B, b, b); f('tejaS', A, E, a, a); } else { f('teja', C, B, a, b); f('tejaS', A, E, b, a); f('teja', E, C, b, b); f('tejaS', B, A, a, a); } fq('tejaS', [A, B, C, E], 2); };
   const upperFloors = () => { const F0 = M.H + .3;
     for (const [x0, y0, x1, y1, n, k] of M.upper) { const a = X(x0) - .9, b = X(x1) + .9, c = Z(y0) - .9, d = Z(y1) + .9, bl = at((a + b) / 2, (c + d) / 2);
@@ -63,8 +66,8 @@ export function buildWorld(scene) {
         for (let x = ix + 1.6; x < iX - 1; x += 3) for (const z of [iz, iZ]) bl.box(x, y + 1.4, z, 1.05, .65, .03, 0x3f5160); for (let z = iz + 1.6; z < iZ - 1; z += 3) for (const x of [ix, iX]) bl.box(x, y + 1.4, z, .03, .65, 1.05, 0x3f5160); }
       const y = F0 + n * M.FH, s = (d - c) / k; for (let i = 0; i < k; i++) hip(a - .5, c + i * s - (i ? 0 : .5), b + .5, c + (i + 1) * s + (i === k - 1 ? .5 : 0), y + (i % 2) * .35, Math.min(b - a, s) * .19); }
     // Pabellón, comedor con lucernario y chimenea, y galerías del jardín
-    hip(X(748) - 1, Z(482) - 1, X(985) + 1, Z(635) + 1, 6.3, 3.4); hip(X(603) - 1.2, Z(190) - 1.2, X(725) + 1.2, Z(450) + 1.2, F0 + .02, 1.1);
-    const cb = at(-5, -30), x0 = X(620), x1 = X(708), z0 = Z(215), z1 = Z(425); cb.box((x0 + x1) / 2, F0 + 1, (z0 + z1) / 2, (x1 - x0) / 2 - .8, 1.1, (z1 - z0) / 2 - .8, 0x5c6f7c); for (let z = z0; z <= z1; z += (z1 - z0) / 9) cb.box((x0 + x1) / 2, F0 + 1, z, (x1 - x0) / 2 + .5, .95, .1, CO); hip(x0 - .4, z0 - .4, x1 + .4, z1 + .4, F0 + 2, 2.3); cb.box((x0 + x1) / 2 + .6, F0 + 4.4, Z(300), .5, 1.1, .9, CO);
+    hip(X(748) - 1, Z(482) - 1, X(985) + 1, Z(635) + 1, 6.3, 3.4); hip(X(603) - 1.2, Z(275) - 1.2, X(725) + 1.2, Z(450) + 1.2, F0 + .02, 1.1);
+    const cb = at(-5, -30), x0 = X(620), x1 = X(708), z0 = Z(298), z1 = Z(428); cb.box((x0 + x1) / 2, F0 + 1, (z0 + z1) / 2, (x1 - x0) / 2 - .8, 1.1, (z1 - z0) / 2 - .8, 0x5c6f7c); for (let z = z0; z <= z1; z += (z1 - z0) / 6) cb.box((x0 + x1) / 2, F0 + 1, z, (x1 - x0) / 2 + .5, .95, .1, CO); hip(x0 - .4, z0 - .4, x1 + .4, z1 + .4, F0 + 2, 2.3); cb.box((x0 + x1) / 2 + .6, F0 + 4.2, Z(345), .5, 1.1, .9, CO);
     hip(X(535), Z(562), X(562) + 1, Z(705) + 1, F0, .7); hip(X(562), Z(678) - 1, X(748), Z(705) + 1, F0, .7);
     // Ala radial: planta alta y tejado en abanico
     const q = (r, t, y) => [X(725 + r * Math.cos(t)), y, Z(460 + r * Math.sin(t))]; for (let k = 0; k < 6; k++) { const t0 = (-90 + k * 15) * D, t1 = t0 + 15 * D, b = at(20, -30), y = F0 + M.FH, tm = (t0 + t1) / 2; for (const h of [.35, .7, 1.02]) for (const r of [214, 306]) { const u = q(r, t0, F0 + h), v = q(r, t1, F0 + h), L = Math.hypot(v[0] - u[0], v[2] - u[2]); b.box((u[0] + v[0]) / 2, F0 + h, (u[2] + v[2]) / 2, L / 2, h > 1 ? .045 : .02, .03, YE, (v[0] - u[0]) / L, (v[2] - u[2]) / L); }
@@ -81,7 +84,7 @@ export function buildWorld(scene) {
     if (d.k === 'tree') crown(b, d.x, d.z, d.s);
     else if (d.k === 'pc') { const c = Math.cos(d.rot), s = Math.sin(d.rot); b.box(d.x, 1, d.z, .28, .2, .03, 0x23303a, c, s).box(d.x, 1, d.z + .035, .25, .17, .005, 0x5fc6ff, c, s).box(d.x, .78, d.z, .05, .05, .05, 0x23303a, c, s); }
     else if (d.k === 'board') b.box(d.x, 1.7, d.z, 1.5, .6, .03, 0x8a6a44).box(d.x, 1.7, d.z + .03, 1.42, .53, .015, 0x2d5a45).box(d.x, 1.72, d.z + .05, .8, .015, .004, 0xe8efe8).box(d.x - .3, 1.55, d.z + .05, .5, .015, .004, 0xe8efe8);
-    else if (d.k === 'cliff') b.quad([[d.x0, -1.5, d.z], [d.x1, -1.5, d.z], [d.x1, 0, d.z], [d.x0, 0, d.z]], 0x9a9484);
+    else if (d.k === 'cliff') b.quad([[d.x0, M.LOW, d.z], [d.x1, M.LOW, d.z], [d.x1, 0, d.z], [d.x0, 0, d.z]], 0x9a9484);
     else if (d.k === 'cyp') cypress(b, d.x, d.z, d.h);
     else if (d.k === 'hoop') alpha.push(d); }
   const hg = new T.TorusGeometry(.3, .03, 4, 12), hm = new T.MeshBasicMaterial({ color: 0xff6a2a });
@@ -94,7 +97,7 @@ export function buildWorld(scene) {
     rect(f.x0, f.z0, f.x1, f.z1, f.y, f.mat);
     if (f.skirt) at(f.x0, f.z0).box((f.x0 + f.x1) / 2, f.y - .3, (f.z0 + f.z1) / 2, (f.x1 - f.x0) / 2, .295, (f.z1 - f.z0) / 2, 0xa39d8d);
   }
-  const O = 110; rect(-O, -O, X(313), O, -.03, 'sand'); rect(X(1130), -O, O, O, -.03, 'sand'); rect(X(313), -O, X(1130), Z(190), -.03, 'sand'); rect(X(313), Z(930), X(1130), O, -.03, 'sand'); rect(X(725), Z(190), X(1130), Z(460), -.03, 'sand'); rect(X(313), Z(190), X(748), Z(705), -.03, 'stone');
+  const O = 110; rect(-O, -O, X(313), O, -.03, 'sand'); rect(X(1130), -O, O, O, -.03, 'sand'); rect(X(313), -O, X(1130), Z(190), -.03, 'sand'); rect(X(313), Z(930), X(1130), O, -.03, 'sand'); rect(X(725), Z(190), X(1130), Z(460), -.03, 'sand'); rect(X(313), Z(190), X(748), Z(705), -.03, 'slab');
   upperFloors();
   for (const k in F) { const f = F[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(f.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(f.u, 2)); g.setIndex(f.i); g.computeBoundingSphere();
     const t = new T.CanvasTexture(canvas(256, 256, TEX[k][1])); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = 'srgb'; const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.matrixAutoUpdate = false; scene.add(m); }
@@ -116,7 +119,7 @@ export function zoneMeshes(closed, soon) {
   const q = (a, ...v) => a.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]);
   for (let j = 0; j < N; j++) { let run = -1, rk = 0; for (let i = 0; i <= N; i++) { const s = i < N ? map[j * N + i] : 0, x = G + i * C, z = G + j * C, y = M.groundAt(x + .5, z + .5), k = s === 1 || s === 2 ? s : 0;
       if (k) { const g = p[k - 1]; q(g, [x, y + .05, z + C], [x + C, y + .05, z + C], [x + C, y + .05, z], [x, y + .05, z]); }
-      if (k === 1) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = map[(j + b) * N + i + a]; if (o === 0 || o === 2) { const g = p[0]; if (a) { const e = x + (a > 0 ? C : 0); q(g, [e, -1.5, z], [e, -1.5, z + C], [e, 3.3, z + C], [e, 3.3, z]); } else { const e = z + (b > 0 ? C : 0); q(g, [x, -1.5, e], [x + C, -1.5, e], [x + C, 3.3, e], [x, 3.3, e]); } } } } }
+      if (k === 1) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = map[(j + b) * N + i + a]; if (o === 0 || o === 2) { const g = p[0]; if (a) { const e = x + (a > 0 ? C : 0); q(g, [e, M.LOW, z], [e, M.LOW, z + C], [e, 3.3, z + C], [e, 3.3, z]); } else { const e = z + (b > 0 ? C : 0); q(g, [x, M.LOW, e], [x + C, M.LOW, e], [x + C, 3.3, e], [x, 3.3, e]); } } } } }
   return p.map((a, i) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: i ? 0xffb020 : 0xe02020, transparent: true, opacity: i ? .2 : .32, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; return m; });
 }
 /* ---------- Armas, objetos y personajes ---------- */
