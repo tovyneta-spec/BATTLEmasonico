@@ -1,7 +1,7 @@
 // Navegación y cerebro de los bots
 import { near, groundAt, regionAt, los, X, Z, REG, spawns, rooms, extraLoot } from './public/shared/map.js';
 import { WEAP, EYE, STEP } from './public/shared/sim.js';
-const C = 0.6, X0 = -56, Z0 = -54, NX = 190, NZ = 178, N = NX * NZ;
+const C = 0.6, X0 = -56, Z0 = -54, NX = 228, NZ = 214, N = NX * NZ;
 const ok = new Uint8Array(N), gh = new Float32Array(N), reg = new Array(N);
 const cx = i => X0 + (i % NX + 0.5) * C, cz = i => Z0 + (Math.floor(i / NX) + 0.5) * C;
 const cell = (x, z) => Math.max(0, Math.min(NZ - 1, Math.floor((z - Z0) / C))) * NX + Math.max(0, Math.min(NX - 1, Math.floor((x - X0) / C)));

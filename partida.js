@@ -3,7 +3,7 @@ import { spawns, rooms as salas, extraLoot, groundAt, regionAt, los, REG } from 
 import { WEAP, GUNS, ITEMS, TICK, EYE, newBody, move, stepShot, dirOf, DT } from './public/shared/sim.js';
 import { think, snap, adj, DIFF } from './bots.js';
 export const FREEZE = 4;
-const PH = [[60, 2], [90, 2], [120, 2], [150, 2], [180, 2], [215, 1]], WARN = 20; // [segundo de cierre, zonas]
+const PH = [[60, 3], [90, 3], [120, 2], [150, 2], [180, 2], [215, 1]], WARN = 20; // [segundo de cierre, zonas]
 const BOTS = ['Tiza', 'Pupitre', 'Mochilo', 'Recreo', 'Chuleta', 'Compás', 'Bedel', 'Típex'];
 const pick = a => a[Math.random() * a.length | 0], num = (v, a, b) => (v = +v, v !== v ? 0 : Math.max(a, Math.min(b, v)));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
