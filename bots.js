@@ -80,7 +80,7 @@ export function think(b, g, dt) {
       for (const r of open.sort(() => Math.random() - 0.5).slice(0, 4)) { const p = path(me.x, me.z, ...randomIn(r), bad); if (p && (!bp || p.length < bp.length)) bp = p; }
       m.path = bp; m.k = 0; m.goal = 'run';
     } else if (!danger && (arrived || (wk === 'mano' && m.goal !== 'loot'))) {
-      const want = g.loot.filter(l => !bad.has(regionAt(l.x, l.z)) && (WEAP[l.k] ? !b.w[0] || !b.w[1] || b.w.some(w => w.k === l.k) : !b.item));
+      const want = g.loot.filter(l => !bad.has(regionAt(l.x, l.z)) && (WEAP[l.k] ? !b.w[0] || !b.w[1] || b.w.some(w => w.k === l.k && w.a < WEAP[l.k].ammo * 2) : !b.item));
       want.sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z));
       const l = want[0]; let dest;
       if (l && (wk === 'mano' || Math.hypot(l.x - me.x, l.z - me.z) < 16)) { dest = [l.x, l.z]; m.goal = 'loot'; }

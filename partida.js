@@ -3,7 +3,7 @@ import { spawns, rooms as salas, extraLoot, groundAt, regionAt, los, REG } from 
 import { WEAP, GUNS, ITEMS, TICK, EYE, newBody, move, stepShot, dirOf, DT } from './public/shared/sim.js';
 import { think, snap, adj, DIFF } from './bots.js';
 export const FREEZE = 4;
-const PH = [[60, 2], [90, 2], [120, 2], [150, 2], [180, 1], [215, 1]], WARN = 20; // [segundo de cierre, zonas]
+const PH = [[60, 2], [90, 2], [120, 2], [150, 2], [180, 2], [215, 1]], WARN = 20; // [segundo de cierre, zonas]
 const BOTS = ['Tiza', 'Pupitre', 'Mochilo', 'Recreo', 'Chuleta', 'Compás', 'Bedel', 'Típex'];
 const pick = a => a[Math.random() * a.length | 0], num = (v, a, b) => (v = +v, v !== v ? 0 : Math.max(a, Math.min(b, v)));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -56,7 +56,7 @@ export class Room {
   dropSel(p) { const w = p.w[p.sel]; if (!w) return; p.w[p.sel] = null; if (w.a > 0) { const l = this.addLoot(w.k, p.b.x, p.b.z, w.a, p.b.y); l.no = [p.id, this.time + 2]; } }
   grab(p, press) {
     let best = null, bd = 1.7; for (const l of this.loot) { if (Math.abs(l.y - p.b.y) > 1.2) continue; const d = Math.hypot(l.x - p.b.x, l.z - p.b.z); if (l.no && l.no[0] === p.id && this.time < l.no[1] && !press) continue;
-      if (ITEMS[l.k] && p.item && !press) continue; if (d < bd) { bd = d; best = l; } }
+      if (ITEMS[l.k] && p.item && !press) continue; const h = WEAP[l.k] && p.w.find(w => w && w.k === l.k); if (h && h.a >= WEAP[l.k].ammo * 2) continue; if (d < bd) { bd = d; best = l; } }
     if (!best) return; const l = best;
     if (ITEMS[l.k]) { if (p.item) { const o = p.item; p.item = null; const n = this.addLoot(o, p.b.x, p.b.z, 0, p.b.y); n.no = [p.id, this.time + 2]; } p.item = l.k; this.rmLoot(l); this.tell(p, ['g', l.k]); return; }
     const same = p.w.find(w => w && w.k === l.k), full = WEAP[l.k].ammo * 2;

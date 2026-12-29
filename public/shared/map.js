@@ -102,7 +102,7 @@ wall(748, 482, 985, 482, { h: 6, band: B.PAB, doors: [60, 178] });
 wall(748, 482, 748, 635, { h: 6, band: B.PAB, doors: [76] });
 wall(748, 635, 985, 635, { h: 6, band: B.PAB, doors: [60, 178] });
 wall(985, 482, 985, 635, { h: 6, band: B.PAB, doors: [76] });
-roof(748, 482, 985, 635, 6); floor(748, 482, 985, 635, 'wood');
+roof(748, 482, 985, 635, 6); floor(748, 482, 985, 635, 'gym');
 floor(748, 635, 985, 705, 'stone');
 box(X(776), Z(558), 24 * S, 74 * S, 0, 0.42, 0x9a6a3c); // escenario
 /* ---------- Informática, baños y aulas oeste (15, 27, 08, 21) ---------- */
@@ -119,19 +119,22 @@ for (const y of [520, 600, 678]) wall(450, y, 535, y, { band: B.INF, doors: y ==
 for (const y of [760, 845]) wall(450, y, 535, y, { band: B.OES });
 roof(313, 480, 535, 930); floor(313, 480, 535, 930, 'tile');
 /* ---------- Jardín (05) y galerías (04, 06) ---------- */
-floor(535, 480, 748, 705, 'grass'); floor(603, 450, 725, 480, 'stone'); floor(565, 480, 748, 482, 'stone');
+floor(535, 480, 748, 705, 'bark'); floor(603, 450, 725, 480, 'stone'); floor(565, 480, 748, 482, 'stone');
 floor(535, 480, 562, 705, 'stone', 0.01); floor(562, 678, 748, 705, 'stone', 0.01);
 floor(562, 574, 748, 592, 'stone', 0.01); floor(646, 480, 664, 678, 'stone', 0.01);
 roof(535, 482, 562, 705, H, 1); roof(562, 678, 748, 705, H, 1);
 for (let y = 500; y < 690; y += 30) box(X(561), Z(y), 0.2, 0.2, 0, H, 0xa9a294);
 for (let x = 592; x < 748; x += 30) box(X(x), Z(679), 0.2, 0.2, 0, H, 0xa9a294);
-box(X(655), Z(583), 1.6, 1.6, 0, 0.6, 0xcfcac0); // jardinera
+box(X(655), Z(583), 1.6, 1.6, 0, 0.5, 0x6e5a4e); // jardinera
 for (const [x, y, w, d] of [[605, 540, 30, 5], [605, 620, 5, 30], [700, 530, 5, 32], [705, 625, 32, 5], [625, 650, 26, 5], [690, 505, 26, 5]])
   box(X(x), Z(y), w * S / 2, d * S / 2, 0, 1.15, 0x4f8a3e, { leaf: 1 });
 const tree = (x, y, s = 1) => { box(X(x), Z(y), 0.22, 0.22, 0, 2.6 * s, 0x7a5638); decor.push({ k: 'tree', x: X(x), z: Z(y), s }); };
 // Según la foto aérea: plátanos grandes en el patio, árbol denso y cipreses en el jardín
-for (const [x, y, s] of [[655, 583, 1.35], [775, 345, 1.9], [835, 400, 1.75], [772, 420, 1.6], [600, 520, 0.9], [715, 645, 1]]) tree(x, y, s);
+for (const [x, y, s] of [[775, 345, 1.9], [835, 400, 1.75], [772, 420, 1.6]]) tree(x, y, s);
 for (const [x, y, s] of [[630, 225, 1], [695, 215, 1.15]]) tree(x, y, s);
+// Madroños de varios troncos y jardineras marrones (fotos)
+for (const [x, y, s] of [[655, 583, 1.25], [600, 520, 1], [715, 645, 1.05]]) { box(X(x), Z(y), 0.3, 0.3, 0, 2.2, 0x7a4334, { hide: 1 }); decor.push({ k: 'arb', x: X(x), z: Z(y), s }); }
+for (const [x, y, w, d] of [[570, 545, 5, 26], [570, 605, 5, 20], [620, 672, 28, 5], [690, 672, 24, 5]]) { box(X(x), Z(y), w * S / 2, d * S / 2, 0, 0.42, 0x6e5a4e); box(X(x), Z(y), w * S / 2 - 0.06, d * S / 2 - 0.06, 0.42, 0.95, 0x5d9440, { leaf: 1 }); }
 const cyp = (x, y, h = 7, out = 0) => { if (!out) box(X(x), Z(y), 0.35, 0.35, 0, 2, 0x3a4a2a); decor.push({ k: 'cyp', x: X(x), z: Z(y), h }); };
 cyp(690, 545, 7); cyp(588, 640, 6.5); cyp(757, 697, 10); cyp(590, 225, 6);
 for (const [x, y, r] of [[830, 350, .8], [775, 370, 0], [625, 560, 0], [690, 610, 1.57], [585, 250, 1.57], [585, 400, 1.57], [860, 665, 0]])
@@ -146,7 +149,7 @@ for (let i = 0; i < SN; i++) {
 }
 decor.push({ k: 'cliff', x0: X(723), x1: X(950), z: Z(705) });
 for (const [a, b] of [[765, 805], [830, 895]]) box(X((a + b) / 2), Z(703), (b - a) * S / 2, 0.08, 0, 0.95, 0xe3c33a);
-const hoop = (px, py, dir, y) => { box(X(px), Z(py), 0.12, 0.12, y, y + 3, 0x555b66); box(X(px), Z(py) + dir * 0.5, 0.9, 0.06, y + 2.7, y + 3.8, 0xffffff);
+const hoop = (px, py, dir, y) => { box(X(px), Z(py), 0.12, 0.12, y, y + 3, 0x2d6fb5); box(X(px), Z(py) + dir * 0.5, 0.9, 0.06, y + 2.7, y + 3.8, 0xffffff);
   decor.push({ k: 'hoop', x: X(px), z: Z(py) + dir * 0.85, y: y + 2.95 }); };
 hoop(636, 712, 1, 0); hoop(636, 923, -1, 0); hoop(840, 712, 1, LOW); hoop(840, 923, -1, LOW);
 hoop(866, 488, 1, 0); hoop(866, 629, -1, 0);
@@ -176,7 +179,7 @@ for (let k = 0; k < 6; k++) { const a = (-82.5 + k * 15) * D, [cx, cy] = P(262, 
 const R = (reg, x0, y0, x1, y1, type, name) => rooms.push({ reg, x0, y0, x1, y1, type, name });
 for (const [a, b] of [[190, 275], [275, 360], [360, 450]]) R('NO', 313, a, 435, b, 'kinder');
 for (const [a, b] of [[480, 565], [565, 650], [650, 740], [740, 835], [835, 930]]) R('OES', 313, a, 410, b, 'class');
-for (const [a, b] of [[705, 760], [760, 845], [845, 930]]) R('OES', 450, a, 535, b, 'class');
+for (const [a, b, c] of [[705, 760, 'class'], [760, 845, 'lab'], [845, 930, 'art']]) R('OES', 450, a, 535, b, c);
 R('INF', 450, 480, 535, 520, 'bath'); R('INF', 450, 520, 535, 600, 'pc'); R('INF', 450, 600, 535, 678, 'pc');
 R('EST', 1025, 460, 1130, 520, 'store'); R('EST', 1025, 520, 1130, 605, 'bath'); R('EST', 1025, 605, 1130, 690, 'store');
 for (const [a, b] of [[690, 770], [770, 850], [850, 930]]) R('EST', 1025, a, 1130, b, 'class');
@@ -198,8 +201,15 @@ for (const r of rooms) {
     r.loot.push([X(r.x0 + 12), Z(r.y0 + 10)]);
     decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
     box(X(r.x1 - 14), Z(r.y1) - 0.45, 0.9, 0.28, 0, 1.9, 0x7d8ea3);
+  } else if (r.type === 'lab') { // laboratorio: mesas blancas con microscopios
+    for (const j of [-1, 1]) { box(X(mx), Z(my + j * 14), 2.7, 0.42, 0, 0.9, 0xe9e8e2); for (const i of [-1.6, 0, 1.6]) decor.push({ k: 'micro', x: X(mx) + i, z: Z(my + j * 14) }); }
+    decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
+  } else if (r.type === 'art') { // dibujo: caballetes y mesa
+    box(X(mx + 14), Z(my + 14), 1.5, 0.6, 0, 0.85, 0xc9a578, { desk: 1 }); for (const [i, j] of [[-22, -14], [0, -18], [20, -14], [-24, 14]]) { box(X(mx + i), Z(my + j), 0.4, 0.12, 0, 1.9, 0xb98450, { hide: 1 }); decor.push({ k: 'easel', x: X(mx + i), z: Z(my + j) }); }
+    decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
   } else if (r.type === 'kinder') { // aulas de infantil: sillas en corro y estantería baja
-    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; box(X(mx - 8) + Math.cos(a) * 2.5, Z(my) + Math.sin(a) * 2.5, 0.2, 0.2, 0, 0.38, [0xd9534a, 0x3f8fe8, 0xf2c230][k % 3], { rot: a }); }
+    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; box(X(mx - 8) + Math.cos(a) * 2.5, Z(my) + Math.sin(a) * 2.5, 0.2, 0.2, 0, 0.38, 0xb5542c, { rot: a }); }
+    decor.push({ k: 'rug', x: X(mx - 8), z: Z(my) }); box(X(r.x0 + 10), Z(r.y1 - 16), 0.4, 1.1, 0, 0.45, 0xc9443c); box(X(r.x0 + 6), Z(r.y1 - 16), 0.12, 1.1, 0.45, 0.85, 0xc9443c);
     box(X(r.x1 - 20), Z(r.y1) - 0.5, 1.4, 0.3, 0, 1.0, 0xc89b63); r.loot.push([X(r.x0 + 12), Z(r.y0 + 10)]); decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
   } else if (r.type === 'dining') {
     r.loot = [];
@@ -217,6 +227,7 @@ for (const r of rooms) {
 box(X(720), Z(436), 0.45, 0.7, 0, 1.95, 0xd23b3b, { vend: 1 });
 for (const [x, y] of [[414, 502], [414, 610], [446, 850], [414, 780], [989, 860], [989, 720], [439, 300], [471, 330]])
   box(X(x) + (x % 2 ? -0.1 : 0.1), Z(y), 0.22, 0.9, 0, 1.9, 0x4c7fa8);
+decor.push({ k: 'periodic', x: X(410) + 0.16, z: Z(742) });
 export const extraLoot = [[866, 530], [840, 590], [900, 590], [800, 560], [955, 555], [655, 540], [655, 625], [600, 585], [710, 585], [830, 320], [780, 350], [840, 390], [636, 815], [580, 850], [690, 790],
   [855, 820], [800, 840], [915, 800], [741, 820], [880, 470], [870, 670], [585, 350], [1005, 640], [1005, 800], [430, 640], [430, 820], [455, 310], [520, 280], [555, 430], [660, 240], [490, 691], [380, 465]].map(p => [X(p[0]), Z(p[1])]);
 export const spawns = [[330, 262], [585, 210], [430, 915], [330, 640], [560, 915], [935, 910], [1115, 915], [1115, 535], P(285, -20 * D), P(285, -65 * D), [330, 440]].map(p => [X(p[0]), Z(p[1])]);

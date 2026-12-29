@@ -40,6 +40,7 @@ La ventana negra es el servidor: si se cierra, se acaba la partida.
 
 ## Dónde tocar
 
+- La decoración sigue el plano original y fotos públicas del colegio. Los interiores de los que no hay foto son inventados.
 - `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
 - `public/shared/sim.js`: armas, objetos y movimiento.
 - `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.
