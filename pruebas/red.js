@@ -1,0 +1,16 @@
+// 8 clientes reales por WebSocket: entrar, límites, disparo, paredes, trampas de velocidad y consumo
+import { spawn } from 'child_process'; import assert from 'assert'; import WebSocket from '../lib/ws/wrapper.mjs'; import { Room } from '../partida.js'; import { newBody } from '../public/shared/sim.js'; import { X, Z } from '../public/shared/map.js';
+// --- reglas, sin red
+const duel = (ax, ay, bx, by, k) => { const r = new Room('T'), a = r.join('A', () => {}), b = r.join('B', () => {}); r.bots = false; r.max = 2; r.start(); r.loot = []; r.time = 1; const [p, q] = r.ps; p.b = newBody(X(ax), Z(ay)); q.b = newBody(X(bx), Z(by)); p.w[0] = { k, a: 50 }; const yaw = Math.atan2(p.b.x - q.b.x, p.b.z - q.b.z); let n = 0;
+  for (let i = 0; i < 40; i++) { r.message(a, { t: 'i', q: [[++n, 0, 0, yaw, 4, yaw, -0.04], [++n, 0, 0, yaw, 4, yaw, -0.04]] }); r.tick(); } return q.hp; };
+for (const k of ['tizas', 'grapa', 'balon', 'tira', 'globo']) assert(duel(590, 735, 650, 735, k) < 100, k + ' no hace daño'); assert(duel(590, 735, 600, 735, 'extin') < 100, 'extintor');
+assert.equal(duel(380, 640, 380, 660, 'grapa'), 100, 'atraviesa paredes');
+{ const r = new Room('T'), a = r.join('A', () => {}); r.start(); r.time = 1; const p = r.ps[0]; r.ps = [p, r.ps[1]]; r.ps[1].bot = false; p.b = newBody(X(590), Z(720)); const z = p.b.z; let n = 0; for (let i = 0; i < 60; i++) { r.message(a, { t: 'i', q: Array.from({ length: 20 }, () => [++n, 0, 1, Math.PI, 2, 0, 0]) }); r.tick(); } assert(Math.abs(p.b.z - z) < 16, 'se puede correr de más: ' + (p.b.z - z)); r.message(a, { t: 'i', q: [[NaN, 'x', {}, null], 5, null] }); r.message(a, { t: 'opt', diff: '__proto__', max: 'x' }); r.tick(); assert(Number.isFinite(p.b.x)); }
+// --- red
+const s = spawn(process.execPath, ['servidor.js'], { env: { ...process.env, PORT: 3222 } }); await new Promise(r => s.stdout.once('data', r)); let bytes = 0, snaps = 0, code; const errs = [];
+const join = (name, code) => new Promise(res => { const w = new WebSocket('ws://localhost:3222'); w.on('open', () => w.send(JSON.stringify({ t: 'join', name, code }))); w.on('message', d => { const m = JSON.parse(d); if (m.t === 'hi' || m.t === 'err') res([w, m]); if (m.t === 's') { snaps++; bytes += d.length; } }); });
+const cs = []; for (let i = 0; i < 8; i++) { const [w, m] = await join('J' + i, code); assert.equal(m.t, 'hi'); code = m.code; cs.push(w); }
+assert.equal((await join('Extra', code))[1].t, 'err', 'la novena persona no debe entrar'); assert.equal((await join('Z', '!!!!'))[1].t, 'err');
+cs[1].send(JSON.stringify({ t: 'start' })); await new Promise(r => setTimeout(r, 300)); assert.equal(snaps, 0, 'solo empieza el líder'); cs[2].send('basura{'); cs[0].send(JSON.stringify({ t: 'start' })); let n = 0; const iv = setInterval(() => { n++; for (const c of cs) c.send(JSON.stringify({ t: 'i', q: [[n * 2, 0, 1, n / 30, 2, 0, 0], [n * 2 + 1, 0, 1, n / 30, 2, 0, 0]] })); }, 33);
+await new Promise(r => setTimeout(r, 8000)); clearInterval(iv); const per = snaps / 8 / 8; assert(per > 27, 'pocas actualizaciones: ' + per); for (const c of cs) c.close(); s.kill();
+console.log('OK', { actualizacionesPorSegundo: +per.toFixed(1), KBporSegundoPorJugador: +(bytes / 8 / 8 / 1024).toFixed(1) }); process.exit(0);

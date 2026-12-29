@@ -1,0 +1,13 @@
+{
+  "name": "battlemasonico",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node pruebas/partidas.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

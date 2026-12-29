@@ -1,0 +1,48 @@
+# BATTLEmasonico
+
+Battle royale 3D para 2 a 8 jugadores en la misma wifi. Funciona en el navegador y está pensado para portátiles con 4 GB de RAM y sin tarjeta gráfica.
+
+## Jugar
+
+1. **Solo en un portátil** (el mejor que tengáis): *Code → Download ZIP*, descomprime la carpeta y abre `JUGAR.bat`. Si no tiene Node.js, lo descarga la primera vez.
+2. Si Windows pregunta por el cortafuegos, permite el acceso en **redes privadas**.
+3. Crea la sala y pasa el enlace. Los demás lo abren en Chrome o Edge, sin instalar nada.
+
+La ventana negra es el servidor: si se cierra, se acaba la partida.
+
+**Si a los demás no les abre:** comprobad que estáis en la misma wifi (no en la de invitados) y que la red figura como *Privada* en Windows.
+
+## Controles
+
+| Tecla | Acción |
+|---|---|
+| WASD, Mayús, Espacio | Moverse, correr, saltar |
+| Clic / clic derecho | Disparar / apuntar |
+| 1, 2, 3 o rueda | Arma 1, arma 2, mano |
+| E / Q / G | Coger o cambiar / usar objeto / soltar arma |
+| V / M | Primera o tercera persona / ampliar mapa |
+| Esc | Ajustes |
+
+## Reglas
+
+- Todos contra todos, sin reaparecer. Gana el último en pie.
+- El líder elige el máximo de jugadores, si los bots completan la sala y su nivel.
+- Desde el minuto 1 se cierran zonas del mapa, con 20 s de aviso. El suelo rojo quita vida. A los 3:35 se cierra todo.
+
+| Arma | Para qué |
+|---|---|
+| Lanzatizas | Ráfaga rápida, poco daño |
+| Grapadora | Precisa a media distancia |
+| Globos de agua | Explotan y salpican |
+| Balón | Rebota y empuja |
+| Extintor | De cerca, y frena |
+| Tirachinas | Larga distancia, con mira |
+
+## Dónde tocar
+
+- `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
+- `public/shared/sim.js`: armas, objetos y movimiento.
+- `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.
+- `node pruebas/partidas.js` y `node pruebas/red.js`: pruebas.
+
+Incluye [three.js](https://threejs.org) y [ws](https://github.com/websockets/ws), ambas con licencia MIT.
