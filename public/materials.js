@@ -16,6 +16,8 @@ export const HECHO = {}; for (const [k, s] of Object.entries({
 })) for (const h of s.split(' ')) HECHO[parseInt(h, 16)] = k;
 // Suelos y tejados: [metros por repetición, textura, tono]
 export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x80584b], gym: [2, 'vinyl', 0x48a7d6], blue: [2, 'court', 0x8fabc2], navy: [2, 'court', 0x4a80ba], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xc7b590], slab: [2.4, 'slab', 0xd9d5cb], court: [2, 'court', 0x4dbba9], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
+// Capa y repeticiones por metro de un color, para las piezas redondeadas
+export const capaDeColor = (col, mat, fino) => { const k = mat || HECHO[col] || 'paint'; return [L[k], (fino || 1) / (M_[k] || 1)]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // Datos de material de una cara (4 vértices): normal, UV en metros sin estirar, capa y si es una lámpara
 export function face(o, v, col, uv, mat) {

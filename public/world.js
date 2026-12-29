@@ -1,8 +1,8 @@
 // Construye la escena: todo el edificio va en unas pocas mallas para que dibujarlo cueste poco
-import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO } from './materials.js'; import { luces } from './luz.js'; export { VC };
+import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO, capaDeColor } from './materials.js'; import { luces } from './luz.js'; export { VC };
 const tc = new T.Color(); const lin = h => { tc.setHex(h); return [tc.r, tc.g, tc.b]; };
 export class Builder {
-  constructor(fino = 1) { this.fino = fino; this.z = 0; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
+  constructor(fino = 1, basto = 0) { this.fino = fino; this.basto = basto; this.z = 0; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
   // Pared con cada cara a su manera. Tipos: 0 exterior (hormigón), 1 sala (blanco y viga de hormigón), 2 pasillo (madera con banco y luz)
   wall(s, front, back, door) { this.z = door ? 1 : 0;
     const cuts = { 0: [], 1: [2.75], 2: [.45, 2.05, 2.15], 3: [1.1, 2.2] }, tone = (k, y) => k === 3 ? (y > 1.1 && y < 2.2 ? 0xb3ac9d : 0xaaa394) : door ? (k ? s.band || s.col : 0xe3b92a) : !k ? 0xb0a898 : k === 1 ? (y > 2.75 ? 0xb0a898 : 0xe9e5dc) : y < .45 ? 0x8f5526 : y < 2.05 ? 0xcf8a43 : y < 2.15 ? 0xffe9b0 : 0xeeebe3;
@@ -21,9 +21,29 @@ export class Builder {
     f(1, 0, w(1, -1, 1), w(1, -1, -1), w(1, 1, -1), w(1, 1, 1)); f(-1, 0, w(-1, -1, -1), w(-1, -1, 1), w(-1, 1, 1), w(-1, 1, -1));
     f(0, 1, w(-1, -1, 1), w(1, -1, 1), w(1, 1, 1), w(-1, 1, 1)); f(0, -1, w(1, -1, -1), w(-1, -1, -1), w(-1, 1, -1), w(1, 1, -1));
     this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]);
-    // Copas y setos: mismas caras, con las normales de las esquinas algo abiertas para que la luz ruede por el cubo
-    if (HECHO[col] === 'leaf') for (let i = this.p.length / 3 - 24; i < this.p.length / 3; i++) { const v = [0, 1, 2].map(a => this.p[i * 3 + a] - [x, y, z][a]), l = Math.hypot(...v) || 1, n = [0, 1, 2].map(a => this.n[i * 4 + a] / 127 + .75 * v[a] / l), m = Math.hypot(...n); for (let a = 0; a < 3; a++) this.n[i * 4 + a] = n[a] / m * 127; }
     return this;
+  }
+  // Malla de rejilla con normales suaves: f(i, j) → [posición, normal, u, v, tono]
+  malla(nu, nv, f, col, mat) {
+    const n = this.p.length / 3, l = lin(col), [capa] = capaDeColor(col, mat), [a] = f(0, 0), pieza = capa === 5 ? Math.abs(Math.sin(a[0] * 12.99 + a[1] * 78.2 + a[2] * 37.7) * 43758.5) % 1 * 255 : 128;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [q, m, u, v, k] = f(i, j), h = 127 / (Math.hypot(...m) || 1); this.p.push(...q); this.n.push(m[0] * h, m[1] * h, m[2] * h, 0); this.t.push(u, v); this.c.push(l[0] * k, l[1] * k, l[2] * k); this.m.push(capa, 0, pieza, 0); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = n + j * (nu + 1) + i; this.i.push(o, o + 1, o + nu + 2, o, o + nu + 2, o + nu + 1); }
+  }
+  // Bloque de cantos redondeados. r: radio, nr: tramos por canto, paso: tamaño de celda, bulto: relieve, tap: ensancha arriba, k0: tono de la base
+  suave(x, y, z, hx, hy, hz, col, { c = 1, s = 0, r = .05, nr = 1, paso = 9, bulto = 0, tap = 0, k0 = .8, mat, fijo } = {}) {
+    if (this.basto) { if (Math.max(hx, hy, hz) < .101 && !fijo) return this; nr = 1; r = 9; } // versión de lejos: sin piezas menudas
+    const H = [hx, hy, hz], R = Math.min(r, hx, hy, hz), [, m] = capaDeColor(col, mat, this.fino), F = bulto ? 2.6 / Math.max(.6, Math.min(hx, hy, hz)) : 0;
+    const cortes = H.map(h => { const e = h - R, o = []; for (let i = 0; i < nr; i++) o.push(-e - R * Math.tan(Math.PI / 4 * (1 - i / nr))); const n = e > 1e-3 ? Math.ceil(2 * e / paso) : 0; for (let i = 0; i <= n; i++) o.push(n ? -e + 2 * e * i / n : 0); for (let i = nr - 1; i >= 0; i--) o.push(e + R * Math.tan(Math.PI / 4 * (1 - i / nr))); return o; });
+    for (const [u, su, v, sv, w, sw] of [[2, -1, 1, 1, 0, 1], [2, 1, 1, 1, 0, -1], [0, 1, 1, 1, 2, 1], [0, -1, 1, 1, 2, -1], [0, 1, 2, -1, 1, 1], [0, 1, 2, 1, 1, -1]]) { const A = cortes[u], B = cortes[v];
+      this.malla(A.length - 1, B.length - 1, (i, j) => { const q = [0, 0, 0]; q[u] = su * A[i]; q[v] = sv * B[j]; q[w] = sw * H[w]; const e = q.map((a, k) => Math.max(R - H[k], Math.min(H[k] - R, a))), d = q.map((a, k) => a - e[k]), l = Math.hypot(...d) || 1, n = d.map(a => a / l), g = e.map((a, k) => a + n[k] * R);
+        if (bulto) { const [a, b, f] = [g[0] * F + x, g[1] * F + y, g[2] * F + z], o = Math.sin(a * 1.3 + b) * Math.cos(f * 1.1 - b * .6) + .6 * Math.sin(a * 2.3 - f * 1.9 + b * 1.7); for (let k = 0; k < 3; k++) g[k] += n[k] * bulto * o; n[1] += .35 * o; }
+        const t = 1 + tap * g[1] / hy, X = g[0] * t, Z = g[2] * t; return [[x + X * c - Z * s, y + g[1], z + X * s + Z * c], [n[0] * c - n[2] * s, n[1], n[0] * s + n[2] * c], (su * A[i] + x + z) * m, (sv * B[j] + y) * m, k0 + (1 - k0) * Math.min(1, Math.max(0, .5 + g[1] / hy / 2))]; }, col, mat); }
+    return this;
+  }
+  // Tubo que pasa por P = [[x, y, z, radio], …], de abajo arriba
+  tubo(P, col, n = 7, k0 = .8, ond = 0, mat) {
+    const [, m] = capaDeColor(col, mat, this.fino), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2])); const vuelta = Math.max(1, Math.round(2 * Math.PI * Math.max(...P.map(p => p[3])) * m));
+    this.malla(n, P.length - 1, (i, j) => { const a = -i / n * 2 * Math.PI, p = P[j], b = P[Math.min(j + 1, P.length - 1)], d = P[Math.max(j - 1, 0)], r = p[3] * (1 + ond * Math.sin(i % n * 2.4 + j * 1.9)), C = Math.cos(a), S = Math.sin(a); return [[p[0] + r * C, p[1], p[2] + r * S], [C, (d[3] - b[3]) / (Math.abs(b[1] - d[1]) || 1), S], i / n * vuelta, L[j] * m, (k0 + (1 - k0) * j / (P.length - 1)) * (col === 0x7a5638 ? .7 : 1)]; }, col, mat); return this;
   }
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return attrs(g, this); }
 }
@@ -34,11 +54,13 @@ const railTex = canvas(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const b
 const covers = M.solids.filter(s => s.roof && !s.gal); export const inside = (x, z) => covers.some(s => { const a = x - s.x, b = z - s.z; return Math.abs(a * s.c + b * s.s) < s.hx - s.m - .05 && Math.abs(-a * s.s + b * s.c) < s.hz - s.m - .05; });
 const side = (x, z) => { if (!inside(x, z)) return 0; const p = M.PX(x), q = M.PY(z); if (p > 748 && p < 985 && q > 482 && q < 635) return 1; const h = Math.hypot(p - 725, q - 460); if (p > 725 && q < 460 && h > 222) return 1; const r = M.rooms.find(r => r.type !== 'radial' && p > r.x0 && p < r.x1 && q > r.y0 && q < r.y1); return !r ? 2 : r.reg === 'COM' ? 3 : 1; };
 export function buildWorld(scene) {
-  const chunks = {}, at = (x, z) => chunks[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)] ||= new Builder();
+  const chunks = {}, at = (x, z) => chunks[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)] ||= new Builder(), verde = (x, z) => chunks[`v${Math.floor(x / 28)},${Math.floor(z / 28)}`] ||= new Builder(); // la vegetación va en trozos de 28 m: solo se dibuja la que entra en pantalla
   for (const s of M.solids) { if (s.hide) continue;
     const b = at(s.x, s.z), add = (lo, hi, col, g = 0, ao = 1) => b.box(s.x, (lo + hi) / 2, s.z, s.hx + g, (hi - lo) / 2, s.hz + g, col, s.c, s.s, ao);
     if (s.wall) b.wall(s, side(s.x - s.s * .7, s.z + s.c * .7), side(s.x + s.s * .7, s.z - s.c * .7), s.y0 > 2.6);
     else if (s.desk) { if (s.hx === .6) { const f = (y, o, hy, hz) => b.box(s.x - o * s.s, y, s.z + o * s.c, .2, hy, hz, 0xc8642a, s.c, s.s); f(.45, .62, .02, .2); f(.72, .82, .14, .02); b.box(s.x - .62 * s.s, .22, s.z + .62 * s.c, .16, .22, .015, 0x55606b, s.c, s.s); } b.box(s.x, s.y1 - .04, s.z, s.hx, .04, s.hz, s.col, s.c, s.s); for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { const a = i * (s.hx - .06), d = j * (s.hz - .06); b.box(s.x + a * s.c - d * s.s, .34, s.z + a * s.s + d * s.c, .03, .34, .03, 0x55606b, s.c, s.s); } }
+    else if (s.col === 0x7a5638) continue; // tronco de árbol: lo dibuja 'arbol' con más forma
+    else if (HECHO[s.col] === 'leaf') { const hy = (s.y1 - s.y0) / 2; verde(s.x, s.z).suave(s.x, (s.y0 + s.y1) / 2 - .1, s.z, s.hx - .03, hy + .07, s.hz - .03, s.col, { c: s.c, s: s.s, r: .17, paso: Math.max(1, Math.max(s.hx, s.hz) / 6), bulto: .022, k0: .62 }); }
     else add(s.y0, s.y1, s.col, 0, s.roof ? 1 : .72);
   }
   const X = M.X, Z = M.Z, D = Math.PI / 180;
@@ -51,7 +73,7 @@ export function buildWorld(scene) {
   for (const s of M.solids) if (s.hx === .2 && s.hz === .2 && s.y1 === M.H) at(s.x, s.z).box(s.x, 3.05, s.z, .42, .35, .3, 0xb0a898, s.c, s.s).box(s.x, 2.55, s.z, .3, .2, .25, 0xa9a294, s.c, s.s);
   { const b = at(5, -1), x0 = X(748), x1 = X(985); for (const [z, s] of [[Z(482), 1], [Z(635), -1]]) { for (const d of [s, -s]) b.box((x0 + x1) / 2, 5.05, z + d * .15, (x1 - x0) / 2 - .4, .45, .02, 0x34434e);
       for (const x of [775, 845, 885, 955]) { for (let i = 0; i < 9; i++) b.box(X(x), .35 + i * .26, z + s * .24, 1.1, .02, .025, 0xc58f52); for (const e of [-1.1, 0, 1.1]) b.box(X(x) + e, 1.35, z + s * .2, .035, 1.2, .05, 0xb27c42); [0xc93038, 0x27418c, 0xc93038, 0x1d1f24].forEach((c, i) => b.box(X(x) - 1.05 + i * .7, 2.8, z + s * .17, .28, .36, .015, c)); } } }
-  const cypress = (b, x, z, h) => { b.box(x, h * .45, z, .55, h * .4, .55, 0x35522c, .9, .43, .7).box(x, h * .9, z, .3, h * .1, .3, 0x3d5c32, .6, .8, .8); };
+  const cypress = (b, x, z, h) => { b.tubo([[0, .55], [.04, .66], [.2, .72], [.42, .68], [.62, .54], [.8, .36], [.92, .19], [1, .02]].map(([f, r]) => [x, f * h, z, r]), 0x35522c, 9, .66, .09); };
   const YE = 0xe3c33a, CO = 0xa39c8d, rail = (b, x0, z0, x1, z1, y) => { railQ(x0, z0, x1, z0, y); railQ(x1, z0, x1, z1, y); railQ(x1, z1, x0, z1, y); railQ(x0, z1, x0, z0, y); }, railQ = (ax, az, bx, bz, y) => { const L = Math.hypot(bx - ax, bz - az) / 1.2; fq('rail', [[ax, y - .1, az], [bx, y - .1, bz], [bx, y + 1.05, bz], [ax, y + 1.05, az]], 1, [[0, 0], [L, 0], [L, 1], [0, 1]]); };
   // Tejado de teja a cuatro aguas
   const hip = (x0, z0, x1, z1, y, h) => { { const b = at((x0 + x1) / 2, (z0 + z1) / 2), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; b.box(cx, y - .06, z0, (x1 - x0) / 2, .07, .05, YE).box(cx, y - .06, z1, (x1 - x0) / 2, .07, .05, YE).box(x0, y - .06, cz, .05, .07, (z1 - z0) / 2, YE).box(x1, y - .06, cz, .05, .07, (z1 - z0) / 2, YE); } const w = x1 - x0, d = z1 - z0, i = Math.min(w, d) / 2, a = w > d ? [x0 + i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z0 + i], b = w > d ? [x1 - i, y + h, (z0 + z1) / 2] : [(x0 + x1) / 2, y + h, z1 - i], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], E = [x0, y, z1]; const S = Math.hypot(i, h) / 2, f = (m, p, q, r, s) => { const ax = p[0] !== q[0] ? 0 : 2, u = v => v[ax] / 2; fq(m, [p, q, r, s], 1, [[u(p), 0], [u(q), 0], [u(r), S], [u(s), S]]); };
@@ -72,21 +94,26 @@ export function buildWorld(scene) {
     for (const [t, m] of [[-90, 'teja'], [0, 'tejaS']]) { const y = F0 + M.FH, a = t * D; fq(m, [q(212, a, y), q(312, a, y), q(262, a, y + 2.1), q(262, a, y + 2.1)], 1, [[0, 0], [6, 0], [3, 2], [3, 2]]); }
     // Alrededores: gimnasio nuevo con lucernarios, pistas exteriores, plátanos y cipreses
     const g = at(-40, 60); g.box(X(405), 3.4, Z(1120), 15, 3.4, 17, 0xd6d6d2).box(X(405), 2.2, Z(1120) - 17.02, 13.5, 1.7, .05, 0x2c3338); for (let i = -3; i < 3; i++) g.box(X(405) + 2.4 + i * 4.8, 7.1, Z(1120), 1.8, .45, 14, 0xf0f1f0); 
-    for (const [x, y, s] of [[1150, 330, 2], [1150, 450, 1.8], [275, 260, 1.7], [255, 400, 1.9], [280, 700, 1.7], [250, 830, 1.9], [420, 150, 1.6], [640, 140, 1.8], [980, 200, 1.9], [1080, 330, 1.8]]) { const b = at(X(x), Z(y)); b.box(X(x), 1.4 * s, Z(y), .22, 1.4 * s, .22, 0x8b7c66); crown(b, X(x), Z(y), s, x % 4 < 2); }
-    for (const [x, y, h] of [[290, 480, 11], [285, 510, 12], [292, 540, 10], [288, 200, 9], [1060, 390, 9], [700, 150, 10]]) cypress(at(X(x), Z(y)), X(x), Z(y), h); };
-  const crown = (b, x, z, s, fall) => { for (const [ox, oy, oz, r, c] of [[0, 3.1, 0, 1.35, 0x568f3d], [.8, 2.7, .4, .95, 0x4b8236], [-.7, 2.8, -.5, 1, 0x63a047]]) b.box(x + ox * s, oy * s, z + oz * s, r * s, r * .75 * s, r * s, fall ? [0xb99a35, 0xa98a30, 0xc9ab45][oy * 10 % 3 | 0] : c, Math.cos(oy * 9), Math.sin(oy * 9), .75); };
+    for (const [x, y, s] of [[1150, 330, 2], [1150, 450, 1.8], [275, 260, 1.7], [255, 400, 1.9], [280, 700, 1.7], [250, 830, 1.9], [420, 150, 1.6], [640, 140, 1.8], [980, 200, 1.9], [1080, 330, 1.8]]) { const b = verde(X(x), Z(y)); arbol(b, X(x), Z(y), s, x % 4 < 2, 1); }
+    for (const [x, y, h] of [[290, 480, 11], [285, 510, 12], [292, 540, 10], [288, 200, 9], [1060, 390, 9], [700, 150, 10]]) cypress(verde(X(x), Z(y)), X(x), Z(y), h); };
+  // Árbol: tronco con raíz ensanchada, ramas y copa de varias masas redondeadas. El tronco sigue la caja de choque y la copa nace a la misma altura que antes
+  const arbol = (b, x, z, s, fall, lejos) => { const g = x * 1.7 + z, C = Math.cos(g), S = Math.sin(g), P = (ox, oz) => [x + (ox * C - oz * S) * s, z + (ox * S + oz * C) * s], T = 0x7a5638;
+    b.tubo([[0, -.05, 0, .33], [0, .14, 0, .265], [.01, .5, 0, .235], [.03, 1.3 * s, .02, .215], [0, 2 * s, .03, .2], [0, 2.9 * s, 0, .12]].map(([a, y, e, r]) => [x + a, y, z + e, r]), T, lejos ? 6 : 9, .82, .05);
+    if (!lejos) for (const [ox, oz, y0, y1] of [[.75, .35, 1.75, 2.5], [-.65, -.45, 1.9, 2.6], [.1, -.75, 1.85, 2.55], [-.35, .65, 1.95, 2.6]]) { const [ax, az] = P(ox, oz); b.tubo([[x, y0 * s, z, .1], [x + (ax - x) * .45, (y0 + (y1 - y0) * .6) * s, z + (az - z) * .45, .075], [ax, y1 * s, az, .04]], T, 5, .9); }
+    for (const [i, [ox, oy, oz, r, q]] of [[0, 3.14, 0, 1.18, 1], [.88, 2.72, .36, .9, .68], [-.82, 2.78, -.44, .92, .7], [.1, 2.76, -.9, .8, .62], [-.3, 2.82, .86, .84, .64], [.3, 3.8, -.12, .74, .54]].entries()) { if (lejos && i > 2 && i < 5) continue; const [cx, cz] = P(ox, oz), a = g + i * 1.3; b.suave(cx, oy * s, cz, r * s, q * s, r * .94 * s, fall ? [0xb99a35, 0xa98a30, 0xc9ab45][i % 3] : [0x568f3d, 0x4b8236, 0x63a047][i % 3], { c: Math.cos(a), s: Math.sin(a), r: q * .92 * s, nr: lejos || i > 2 ? 1 : 2, paso: s * 2, bulto: .055 * s, k0: .55 }); } };
   const alpha = [];
   for (const d of M.decor) { const b = at(d.x || 0, d.z || 0);
-    if (d.k === 'tree') { b.box(d.x, 1.4 * d.s, d.z, .2, 1.4 * d.s, .2, 0x8b7c66); crown(b, d.x, d.z, d.s, d.fall); }
+    if (d.k === 'tree') arbol(verde(d.x, d.z), d.x, d.z, d.s, d.fall);
     else if (d.k === 'pc') { const c = Math.cos(d.rot), s = Math.sin(d.rot); b.box(d.x, 1, d.z, .28, .2, .03, 0x23303a, c, s).box(d.x, 1, d.z + .035, .25, .17, .005, 0x5fc6ff, c, s).box(d.x, .78, d.z, .05, .05, .05, 0x23303a, c, s); }
-    else if (d.k === 'arb') { for (const [a, l] of [[.4, .5], [2.3, .42], [3.9, .55], [5.4, .38]]) for (let i = 0; i < 5; i++) b.box(d.x + Math.cos(a) * (.1 + l * i * .38) * d.s, (.25 + i * .5) * d.s, d.z + Math.sin(a) * (.1 + l * i * .38) * d.s, .15 - i * .01, .34 * d.s, .11 - i * .01, 0x7d4636, Math.cos(a), Math.sin(a)); for (const [ox, oy, oz, q, c] of [[0, 3.2, 0, 1.25, 0x2f5a2b], [1, 2.9, .6, .85, 0x3a6a31], [-1, 2.95, .4, .9, 0x356330], [.1, 2.85, -1.1, .85, 0x40733a]]) b.box(d.x + ox * d.s, oy * d.s, d.z + oz * d.s, q * d.s, q * .6 * d.s, q * d.s, c, Math.cos(oy * 7), Math.sin(oy * 7), .7); }
+    else if (d.k === 'arb') { for (const [a, l] of [[.4, .5], [2.3, .42], [3.9, .55], [5.4, .38]]) verde(d.x, d.z).tubo([0, 1, 2, 3, 4, 5].map(i => { const e = (.1 + l * i * .36) * d.s, g = a + Math.sin(i * 1.7 + a) * .16; return [d.x + Math.cos(g) * e, (i * .54 - .02) * d.s, d.z + Math.sin(g) * e, .17 - i * .02]; }), 0x7d4636, 7, .8, .08);
+      for (const [i, [ox, oy, oz, q, c]] of [[0, 3.2, 0, 1.2, 0x2f5a2b], [1, 2.9, .6, .88, 0x3a6a31], [-1, 2.95, .4, .92, 0x356330], [.1, 2.88, -1.1, .88, 0x40733a], [.15, 3.6, .1, .85, 0x3a6a31]].entries()) verde(d.x, d.z).suave(d.x + ox * d.s, oy * d.s, d.z + oz * d.s, q * d.s, q * .62 * d.s, q * d.s, c, { c: Math.cos(i * 1.9), s: Math.sin(i * 1.9), r: q * .57 * d.s, nr: i % 2 ? 1 : 2, paso: d.s * 2, bulto: .05 * d.s, k0: .55 }); }
     else if (d.k === 'rug') { b.box(d.x, .012, d.z, 1.1, .012, 1.1, 0x9a3f7a, .92, .38); b.box(d.x, .014, d.z, 1.1, .012, 1.1, 0x9a3f7a, .38, .92); }
     else if (d.k === 'silla') b.box(d.x, .45, d.z, .2, .02, .2, 0x8b9094).box(d.x, .72, d.z + d.d * .19, .2, .13, .015, 0x8b9094).box(d.x, .22, d.z, .15, .21, .012, 0x5a6066);
     else if (d.k === 'linea') { b.box(d.x, .96, d.z, d.w + .05, .02, .4, 0xdfe5e8); for (const y of [.8, .84]) b.box(d.x, y, d.z + .5 + (y - .8) * 3, d.w, .015, .02, 0xe6ebee); for (let i = -4; i <= 4; i++) b.box(d.x + i, .985, d.z, .38, .012, .24, i % 2 ? 0x7f888d : 0x959ea3); for (const e of [-1, 0, 1]) b.box(d.x + e * (d.w - .1), 1.2, d.z + .28, .02, .24, .02, 0xcdd4d8); b.box(d.x, 1.45, d.z + .12, d.w, .02, .28, 0xcfdde3); }
     else if (d.k === 'easel') b.box(d.x - .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x + .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x, 1.3, d.z + .06, .42, .52, .02, 0xeef2ea).box(d.x - .08, 1.35, d.z + .085, .2, .22, .004, 0x8fc0b0).box(d.x + .1, 1.2, d.z + .088, .14, .16, .004, 0xd9a08a).box(d.x, .75, d.z + .06, .42, .03, .06, 0xb98450);
     else if (d.k === 'board') b.box(d.x, 1.7, d.z, 1.5, .6, .03, 0x8a6a44).box(d.x, 1.7, d.z + .03, 1.42, .53, .015, 0x2d5a45).box(d.x, 1.72, d.z + .05, .8, .015, .004, 0xe8efe8).box(d.x - .3, 1.55, d.z + .05, .5, .015, .004, 0xe8efe8);
     else if (d.k === 'cliff') b.quad([[d.x0, M.LOW, d.z], [d.x1, M.LOW, d.z], [d.x1, 0, d.z], [d.x0, 0, d.z]], 0x9a9484);
-    else if (d.k === 'cyp') cypress(b, d.x, d.z, d.h);
+    else if (d.k === 'cyp') cypress(verde(d.x, d.z), d.x, d.z, d.h);
     else if (d.k === 'hoop') alpha.push(d); }
   const hg = new T.TorusGeometry(.3, .03, 4, 12), hm = new T.MeshBasicMaterial({ color: 0xff6a2a });
   for (const d of alpha) { const m = new T.Mesh(hg, hm); m.position.set(d.x, d.y, d.z); m.rotation.x = Math.PI / 2; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
@@ -134,10 +161,23 @@ const GUN = {
 };
 const gg = {}; export const itemGeo = k => gg[k] ||= GUN[k](new Builder(4)).geo();
 export const COL = [0xe8483f, 0x3f8fe8, 0x4fc25a, 0xf2c230, 0xa95be0, 0xf0862e, 0x35c9c0, 0xf07ab8];
+// Alumno: mismas medidas, altura de cabeza y puntos de giro que el cuerpo contra el que se dispara
+const cuerpos = {}; // las mallas de cada color se hacen una vez y sirven para todas las partidas
 export function makeGuy(color) {
-  const c = COL[color % 8], g = new T.Group(), mk = (b, y = 0, x = 0) => { const m = new T.Mesh(b.geo(), VC); m.position.set(x, y, 0); g.add(m); return m; }, sk = [0xf0c49c, 0xc98f62, 0x8a5a3c][color % 3], hair = [0x3a2a1c, 0x1d1a19, 0x9a6a30, 0x5a3820][color % 4];
-  g.body = mk(new Builder(2).box(0, 1.05, 0, .26, .32, .15, c).box(0, 1.08, .24, .2, .24, .1, 0x33424d).box(0, .74, 0, .25, .05, .15, 0x2b3a55)); g.head = mk(new Builder(2).box(0, .15, 0, .17, .17, .17, sk).box(0, .3, .02, .18, .06, .18, hair).box(0, .2, .15, .18, .12, .05, hair).box(-.07, .16, -.172, .025, .03, .005, 0x1b1b1b).box(.07, .16, -.172, .025, .03, .005, 0x1b1b1b), 1.37);
-  const leg = () => new Builder(2).box(0, -.32, 0, .1, .32, .11, 0x2b3a55).box(0, -.64, -.04, .1, .06, .16, 0xf2f2f2); g.l1 = mk(leg(), .7, -.13); g.l2 = mk(leg(), .7, .13);
-  g.a1 = mk(new Builder(2).box(0, -.12, 0, .07, .14, .07, c).box(0, -.36, 0, .06, .12, .06, sk), 1.3, -.33); g.a2 = new T.Group(); g.a2.position.set(.33, 1.3, 0); g.a2.add(new T.Mesh(new Builder(2).box(0, -.12, 0, .07, .14, .07, c).box(0, -.36, 0, .06, .12, .06, sk).geo(), VC)); g.gun = new T.Mesh(itemGeo('tizas'), VC); g.gun.position.set(0, -.5, -.05); g.gun.rotation.x = -Math.PI / 2; g.a2.add(g.gun); g.add(g.a2); g.ph = 0; return g;
+  const c = COL[color % 8], g = new T.Group(), mk = (d, y, x, en = g) => { const m = new T.Mesh(d[0], VC); m.position.set(x, y, 0); m.d = d; en.add(m); g.m.push(m); return m; }, sk = [0xf0c49c, 0xc98f62, 0x8a5a3c][color % 3], pelo = [0x3a2a1c, 0x1d1a19, 0x9a6a30, 0x5a3820][color % 4], zap = [0xf2f2f2, 0x1f2429, 0xc4392f, 0x2f5fa8][(color >> 1) % 4], VQ = 0x2b3a55, MO = 0x33424d, BL = 0xf4f2ec, tela = 'cloth'; g.m = []; g.lod = 0;
+  const [cuerpo, cabeza, pierna, brazo] = cuerpos[color] ||= [0, 1].map(lejos => { const N = () => new Builder(2, lejos);
+  const cu = N().suave(0, 1.07, 0, .232, .3, .142, c, { r: .1, nr: 2, tap: .07, k0: .86 }).suave(0, .755, 0, .205, .115, .135, VQ, { r: .07 }).box(0, .85, 0, .12, .02, .137, 0x3a2a1c).box(0, .85, 0, .222, .02, .035, 0x3a2a1c).box(0, .85, -.139, .028, .02, .006, 0xb9c1c6)
+    .tubo([[0, 1.3, 0, .085], [0, 1.42, 0, .075]], sk, 8).suave(-.055, 1.355, -.05, .055, .026, .06, BL, { c: .87, s: -.5, r: .02, mat: tela }).suave(.055, 1.355, -.05, .055, .026, .06, BL, { c: .87, s: .5, r: .02, mat: tela }).suave(0, 1.36, .055, .1, .03, .04, BL, { r: .025, mat: tela }).box(0, 1.25, -.147, .014, .075, .006, BL).suave(-.115, 1.2, -.146, .034, .04, .008, BL, { r: .008, mat: tela })
+    .suave(0, 1.08, .235, .175, .225, .1, MO, { r: .08, tap: -.06 }).suave(0, .985, .33, .125, .1, .035, VQ, { r: .03 }).box(0, 1.045, .366, .1, .006, .004, 0xb9c1c6).suave(0, 1.33, .2, .045, .03, .015, VQ, { r: .012 }).box(-.14, 1.16, -.146, .024, .18, .008, MO).box(.14, 1.16, -.146, .024, .18, .008, MO).box(-.14, 1.352, .02, .024, .014, .1, MO).box(.14, 1.352, .02, .024, .014, .1, MO);
+  const h = N().suave(0, .165, 0, .15, .165, .155, sk, { r: .1, nr: 2, tap: .06, k0: .9 }).suave(-.158, .155, .01, .018, .038, .028, sk, { r: .015 }).suave(.158, .155, .01, .018, .038, .028, sk, { r: .015 }).suave(0, .13, -.16, .017, .026, .018, sk, { r: .014 }).box(0, .064, -.152, .026, .006, .004, 0x7a3a30).box(-.032, .07, -.151, .009, .006, .004, 0x7a3a30).box(.032, .07, -.151, .009, .006, .004, 0x7a3a30);
+  for (const e of [-1, 1]) h.suave(e * .062, .178, -.152, .03, .034, .01, 0xffffff, { r: .009, k0: 1 }).box(e * .058, .174, -.163, .015, .021, .002, 0x2a1c14).box(e * .053, .183, -.1655, .005, .006, .001, 0xffffff).box(e * .062, .228, -.156, .034, .008, .006, pelo);
+  h.suave(0, .305, .01, .16, .07, .164, pelo, { r: .06, nr: 2, k0: .85 }).suave(0, .2, .095, .159, .13, .076, pelo, { r: .06, k0: .8 });
+  [() => h.suave(-.05, .275, -.145, .1, .035, .03, pelo, { c: .97, s: .2, r: .025 }).suave(.09, .29, -.135, .06, .03, .03, pelo, { r: .025 }), () => { for (let i = 0; i < 9; i++) { const a = i * .7 - .4, q = i < 8 ? .125 : 0; h.suave(Math.sin(a) * q, i < 8 ? .3 : .335, -Math.cos(a) * q, .062, .052, .062, pelo, { c: Math.cos(a), s: Math.sin(a), r: .045 }); } }, () => h.suave(.03, .28, -.142, .125, .035, .032, pelo, { c: .98, s: -.17, r: .027 }).suave(0, .27, .185, .045, .04, .04, 0xc93038, { r: .03 }).suave(0, .15, .215, .052, .13, .045, pelo, { r: .04, tap: .3 }), () => h.suave(-.06, .345, -.07, .11, .04, .085, pelo, { c: .9, s: .43, r: .035 }).suave(.07, .335, -.09, .08, .04, .07, pelo, { c: .9, s: -.43, r: .035 })][color % 4]();
+  const pi = N().suave(0, -.29, 0, .092, .33, .1, VQ, { r: .07, tap: .14, k0: .88 }).suave(0, -.555, 0, .09, .028, .096, 0x33424d, { r: .02 }).suave(0, -.63, -.03, .08, .055, .135, zap, { r: .045 }).suave(0, -.677, -.032, .086, .023, .146, 0xe4e2da, { r: .018 }).box(0, -.585, -.09, .04, .008, .04, 0xe4e2da);
+  const br = N().suave(0, -.1, 0, .076, .15, .08, c, { r: .06, tap: -.06, k0: .88 }).suave(0, -.245, 0, .078, .013, .082, BL, { r: .012, mat: tela }).suave(0, -.32, 0, .05, .125, .052, sk, { r: .042, tap: .1 }).suave(0, -.455, -.004, .052, .055, .046, sk, { r: .035, fijo: 1 });
+  return [cu, h, pi, br].map(b => b.geo()); }).reduce((a, b) => a.map((v, i) => [v, b[i]]));
+  g.body = mk(cuerpo, 0, 0); g.head = mk(cabeza, 1.37, 0); g.l1 = mk(pierna, .7, -.115); g.l2 = mk(pierna, .7, .115); g.a1 = mk(brazo, 1.3, -.295); g.a2 = new T.Group(); g.a2.position.set(.295, 1.3, 0); mk(brazo, 0, 0, g.a2);
+  g.gun = new T.Mesh(itemGeo('tizas'), VC); g.gun.position.set(0, -.5, -.05); g.gun.rotation.x = -Math.PI / 2; g.a2.add(g.gun); g.add(g.a2); g.ph = 0;
+  g.detalle = d => { const n = d > 12 + (g.lod ? -1.5 : 0) ? 1 : 0; if (n !== g.lod) { g.lod = n; for (const m of g.m) m.geometry = m.d[n]; } }; return g; // a más de 12 m, malla ligera
 }
 export function nameTag(txt, color) { const t = new T.CanvasTexture(canvas(256, 48, (g, w, h) => { g.font = 'bold 30px "Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#000b'; g.strokeText(txt, w / 2, 34); g.fillStyle = '#' + COL[color % 8].toString(16).padStart(6, '0'); g.fillText(txt, w / 2, 34); })); t.colorSpace = 'srgb'; const s = new T.Sprite(new T.SpriteMaterial({ map: t, toneMapped: false })); s.scale.set(1.7, .32, 1); s.position.y = 2.05; return s; }
