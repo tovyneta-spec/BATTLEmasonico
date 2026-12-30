@@ -29,7 +29,8 @@ El repositorio lleva un `Dockerfile`. En Northflank (o similar): servicio con co
 
 ## Reglas
 
-- Todos contra todos, sin reaparecer. Gana el último en pie.
+- **Todos contra todos:** sin reaparecer. Gana el último en pie.
+- **Parejas:** hasta cuatro equipos de dos, sin fuego amigo. Al quedarte sin vida caes al suelo 20 s; tu pareja te levanta quedándose 3 s a tu lado. Si caéis los dos, estáis fuera.
 - El líder elige el máximo de jugadores, si los bots completan la sala y su nivel.
 - Desde el minuto 1 se cierran zonas del mapa, con 20 s de aviso. El suelo rojo quita vida. A los 3:35 se cierra todo.
 
@@ -52,6 +53,6 @@ El repositorio lleva un `Dockerfile`. En Northflank (o similar): servicio con co
 - `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
 - `public/shared/sim.js`: armas, objetos y movimiento.
 - `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.
-- `node pruebas/partidas.js` y `node pruebas/red.js`: pruebas.
+- `node pruebas/partidas.js`, `node pruebas/parejas.js` y `node pruebas/red.js`: pruebas.
 
 Incluye [three.js](https://threejs.org) y [ws](https://github.com/websockets/ws), ambas con licencia MIT. La letra es [Barlow](https://github.com/jpt/barlow), con licencia OFL.

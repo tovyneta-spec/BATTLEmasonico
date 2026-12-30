@@ -63,15 +63,16 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Decide la entrada de un bot. g = partida
 export function think(b, g, dt) {
   const m = b.ai || (b.ai = { t: Math.random() * 0.2, path: null, k: 0, see: 0, str: 1, stuck: 0, lx: b.b.x, lz: b.b.z }), df = DIFF[g.diff] || DIFF.normal, me = b.b;
-  const inp = b.inp; inp.j = 0; inp.fire = 0; m.t -= dt;
+  const inp = b.inp; inp.j = 0; inp.fire = 0; if (b.down) { inp.mx = inp.mz = 0; m.path = null; m.tg = null; return; } m.t -= dt;
+  const am = g.mate(b), caido = am && am.down, lejos = am ? Math.hypot(am.b.x - me.x, am.b.z - me.z) : 0;
   const now = regionAt(me.x, me.z), bad = g.bad();
   const best = b.w.reduce((a, w, i) => w && w.a > 0 ? (a < 0 ? i : a) : a, -1); if (best >= 0 && !(b.w[b.sel] && b.w[b.sel].a > 0)) b.sel = best;
   const wk = b.w[b.sel] && b.w[b.sel].a > 0 ? b.w[b.sel].k : 'mano';
   if (m.t <= 0) {
     m.t = 0.2; let tg = null, td = 34;
-    for (const p of g.ps) { if (p === b || p.dead) continue; const d = Math.hypot(p.b.x - me.x, p.b.z - me.z); if (d >= td) continue;
+    for (const p of g.ps) { if (p.team === b.team || p.dead) continue; const d = Math.hypot(p.b.x - me.x, p.b.z - me.z) + (p.down ? 12 : 0); if (d >= td) continue;
       const a = Math.abs(wrap(Math.atan2(me.x - p.b.x, me.z - p.b.z) - inp.yaw)); if (a > 1.3 && d > 5 && b.hitBy !== p.id) continue;
-      if (los(me.x, me.y + EYE, me.z, p.b.x, p.b.y + 1.2, p.b.z)) { tg = p; td = d; } }
+      if (los(me.x, me.y + EYE, me.z, p.b.x, p.b.y + (p.down ? .5 : 1.2), p.b.z)) { tg = p; td = d; } }
     if (tg !== m.tg) { m.see = 0; m.tg = tg; } b.hitBy = 0;
     if (b.item && ((b.item === 'bocata' && b.hp < 55) || (b.item === 'mochila' && b.sh < 20) || (b.item === 'refresco' && (tg || bad.has(now))))) g.useItem(b);
     const danger = bad.has(now), arrived = !m.path || m.k >= m.path.length;
@@ -79,12 +80,15 @@ export function think(b, g, dt) {
       const open = Object.keys(REG).filter(r => !bad.has(r)); let bp = null;
       for (const r of open.sort(() => Math.random() - 0.5).slice(0, 4)) { const p = path(me.x, me.z, ...randomIn(r), bad); if (p && (!bp || p.length < bp.length)) bp = p; }
       m.path = bp; m.k = 0; m.goal = 'run';
+    } else if (caido && !bad.has(regionAt(am.b.x, am.b.z))) { // levantar a la pareja
+      if (m.goal !== 'mate' || arrived || (m.re = (m.re || 0) + 1) % 5 === 0) { m.goal = 'mate'; m.path = lejos > 1.2 ? path(me.x, me.z, am.b.x, am.b.z, bad) : null; m.k = 0; }
+    } else if (am && !danger && lejos > 13 && wk !== 'mano' && (m.goal !== 'mate' || arrived)) { m.goal = 'mate'; m.path = path(me.x, me.z, am.b.x, am.b.z, bad); m.k = 0; // no separarse
     } else if (!danger && (arrived || (wk === 'mano' && m.goal !== 'loot'))) {
       const want = g.loot.filter(l => !bad.has(regionAt(l.x, l.z)) && (WEAP[l.k] ? !b.w[0] || !b.w[1] || b.w.some(w => w.k === l.k && w.a < WEAP[l.k].ammo * 2) : !b.item));
       want.sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z));
       const l = want[0]; let dest;
       if (l && (wk === 'mano' || Math.hypot(l.x - me.x, l.z - me.z) < 16)) { dest = [l.x, l.z]; m.goal = 'loot'; }
-      else { m.goal = 'hunt'; const open = Object.keys(REG).filter(r => !bad.has(r)), o = g.ps.filter(p => p !== b && !p.dead && !bad.has(regionAt(p.b.x, p.b.z)));
+      else { m.goal = 'hunt'; const open = Object.keys(REG).filter(r => !bad.has(r)), o = g.ps.filter(p => p.team !== b.team && !p.dead && !bad.has(regionAt(p.b.x, p.b.z)));
         dest = o.length && Math.random() < 0.35 ? [o[(Math.random() * o.length) | 0].b].map(q => [q.x, q.z])[0] : open.length ? randomIn(open[(Math.random() * open.length) | 0]) : randomIn(g.last); }
       m.path = path(me.x, me.z, ...dest, bad); m.k = 0;
     }
@@ -97,11 +101,11 @@ export function think(b, g, dt) {
   const tg = m.tg && !m.tg.dead ? m.tg : null; let aimYaw = wx || wz ? Math.atan2(-wx, -wz) : inp.yaw, aimP = 0; inp.sp = 1;
   if (tg) {
     m.see += dt; const w = WEAP[wk], q = tg.b, d = Math.hypot(q.x - me.x, q.z - me.z), tf = w.v ? d / w.v : 0;
-    const tx = q.x + q.vx * tf * 0.7, tz = q.z + q.vz * tf * 0.7, ty = q.y + 1.05 + (w.g || 0) * tf * tf / 2;
+    const tx = q.x + q.vx * tf * 0.7, tz = q.z + q.vz * tf * 0.7, ty = q.y + (tg.down ? .35 : 1.05) + (w.g || 0) * tf * tf / 2;
     if (Math.random() < dt * 5) { m.ex = (Math.random() + Math.random() - 1) * df.err * 1.6; m.ey = (Math.random() - 0.5) * df.err; }
     aimYaw = Math.atan2(me.x - tx, me.z - tz) + (m.ex || 0); aimP = Math.atan2(ty - me.y - EYE, d) + (m.ey || 0);
     if (m.see > df.react && d < (w.melee ? 1.9 : wk === 'extin' ? 6 : 40) && Math.abs(wrap(aimYaw - inp.yaw)) < 0.25 && Math.random() < df.rate) inp.fire = 1;
-    if (m.goal !== 'run' && !(wk === 'mano' && m.goal === 'loot' && d > 4)) { // pelear: acercarse o esquivar de lado
+    if (m.goal !== 'run' && !(caido && lejos < 12) && !(wk === 'mano' && m.goal === 'loot' && d > 4)) { // pelear: acercarse o esquivar de lado
       if (Math.random() < dt * 0.8) m.str *= -1; const ux = (q.x - me.x) / d, uz = (q.z - me.z) / d, f = d > RANGE[wk] * 1.25 ? 1 : d < RANGE[wk] * 0.6 ? -0.7 : 0;
       wx = ux * f - uz * m.str * 0.8; wz = uz * f + ux * m.str * 0.8; inp.sp = 0; if (Math.random() < dt * 0.25) inp.j = 1; m.path = null; }
   }
