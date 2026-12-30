@@ -154,15 +154,16 @@ for (let i = 0; i < SN; i++) {
 }
 decor.push({ k: 'cliff', x0: X(723), x1: X(950), z: Z(705) });
 for (const [a, b] of [[765, 805], [830, 895]]) box(X((a + b) / 2), Z(703), (b - a) * S / 2, 0.08, 0, 0.95, 0xe3c33a);
-const hoop = (px, py, dir, y) => { box(X(px), Z(py), 0.12, 0.12, y, y + 3, 0x2d6fb5); box(X(px), Z(py) + dir * 0.5, 0.9, 0.06, y + 2.7, y + 3.8, 0xffffff);
+const hoop = (px, py, dir, y) => { box(X(px), Z(py), 0.12, 0.12, y, y + 3, 0x2d6fb5); box(X(px), Z(py) + dir * 0.5, 0.9, 0.06, y + 2.7, y + 3.8, 0xffffff, { tablero: dir });
   decor.push({ k: 'hoop', x: X(px), z: Z(py) + dir * 0.85, y: y + 2.95 }); };
 hoop(636, 712, 1, 0); hoop(636, 923, -1, 0); hoop(840, 712, 1, LOW); hoop(840, 923, -1, LOW);
-hoop(866, 488, 1, 0); hoop(866, 629, -1, 0);
+hoop(866, 497, 1, 0); hoop(866, 620, -1, 0); // por delante de las galerías
 for (const [x, y, y0] of [[590, 780, 0], [680, 850, 0], [600, 890, 0], [675, 750, 0], [800, 780, LOW], [880, 850, LOW], [810, 880, LOW], [870, 765, LOW]])
   box(X(x), Z(y), 0.9, 0.5, y0, y0 + 1.1, 0xe0b23a, { rot: (x % 7) / 3 });
 /* ---------- Pabellón: material deportivo ---------- */
 for (const [x, y, a, b, h, c] of [[820, 530, 1.2, .7, 1.2, 0x9a5b34], [930, 590, 1.2, .7, 1.2, 0x9a5b34], [866, 558, 2, 1.2, .5, 0x2e6fc0], [830, 598, 1.5, 1, .5, 0x2e6fc0], [930, 520, 1.5, 1, .5, 0x2e6fc0], [765, 495, 1.2, .5, 1.6, 0x5a3a24], [968, 622, 1.4, .5, 1.6, 0xc04a3a]])
-  box(X(x), Z(y), a, b, 0, h, c);
+  box(X(x), Z(y), a, b, 0, h, c, { gim: { 0x9a5b34: 'plinto', 0x2e6fc0: 'quitamiedos', 0x5a3a24: 'piano', 0xc04a3a: 'colchonetas' }[c] });
+for (const x of [845, 885]) for (const [z, d] of [[482, 1], [635, -1]]) box(X(x), Z(z) + d * 0.72, 1, 0.16, 0, 0.34, 0xc58f52, { gim: 'banco' }); // bancos suecos
 /* ---------- Ala este (07, 09, 19, 20, 24) ---------- */
 wall(985, 635, 985, 705, { band: B.EST, doors: [56] });
 wall(950, 705, 985, 705, { band: B.EST, y0: LOW }); wall(950, 705, 950, 930, { band: B.EST, y0: LOW, wins: [[20, 95], [130, 205]] });

@@ -7,7 +7,7 @@ const NOCHE = process.env.NOCHE === '1'; if (NOCHE) fija('noche'); const LUCES =
 const RAYOS = +process.env.RAYOS || 80, REBOTES = +process.env.REBOTES || 3, TINTE = .5, TECHO = [1, .94, .85].map(v => v * SOL.techo), { nx, ny, nz } = G3, NV = nx * ny * nz, sc = new T.Color(SOL.color), sl = Math.hypot(...SOL.pos), S = SOL.pos.map(v => v / sl), ES = [sc.r, sc.g, sc.b].map(v => v * SOL.fuerza);
 function escena() {
   const s = new T.Scene(); s.fog = new T.Fog(0, 1, 2); buildWorld(s); const P = [], C = [];
-  s.traverse(o => { const g = o.geometry, a = g?.attributes; if (!a?.aInfo || !g.index || o.material.alphaTest) return; o.updateMatrixWorld(); const v = new T.Vector3(); for (let i = 0; i < g.index.count; i += 3) { const c = [0, 0, 0]; let e = 0; for (let k = 0; k < 3; k++) { const j = g.index.getX(i + k); v.fromBufferAttribute(a.position, j).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z); c[0] += a.color.getX(j) / 3; c[1] += a.color.getY(j) / 3; c[2] += a.color.getZ(j) / 3; if (a.aInfo.getY(j) > 150) e = 1; } C.push(...c, e); } });
+  s.traverse(o => { const g = o.geometry, a = g?.attributes; if (!a?.aInfo || !g.index || o.material.alphaTest) return; o.updateMatrixWorld(); const v = new T.Vector3(); for (let i = 0; i < g.index.count; i += 3) { const c = [0, 0, 0]; let e = 0; for (let k = 0; k < 3; k++) { const j = g.index.getX(i + k); v.fromBufferAttribute(a.position, j).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z); c[0] += a.color.getX(j) / 3; c[1] += a.color.getY(j) / 3; c[2] += a.color.getZ(j) / 3; { const q = a.aInfo.getY(j); if (q > 150 && (NOCHE ? q > 160 : q !== 170)) e = 1; /* las apagadas no cuentan */ } } C.push(...c, e); } });
   return { P: new Float64Array(P), C: new Float32Array(C) };
 }
 function arbol(P) {

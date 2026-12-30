@@ -9,13 +9,13 @@ const M_ = { paint: 1.5, concrete: 2.4, plaster: 1.6, wood: 1.5, steel: 1, leaf:
 export const HECHO = {}; for (const [k, s] of Object.entries({
   concrete: 'a9a294 a8a294 b0a898 a39c8d 9c9586 8a8375 c4bcab b3ac9d aaa394 a39d8d 9a9484 d6cfc1 d6d6d2',
   baldosa: 'dfe9e8 4f8fa3', plaster: '7fa08a 7596aa 8d88ab b0776c b79f62 9a7a68 e9e5dc eeebe3 4f8f6b 3f86a8 6b62b0 d98a3a c4574d b5552f c79a2c 2d5a45',
-  wood: 'b98a55 a87a45 8f5526 cf8a43 9a5f2a c89b63 b98450 c58f52 b27c42 8a6a44 9a8a72 b98a55 c08a4c c9a578 9a5b34 5a3a24 9a6a3c 7b5a3a d8b070',
+  wood: '7a4a2c 4a2c1c b98a55 a87a45 8f5526 cf8a43 9a5f2a c89b63 b98450 c58f52 b27c42 8a6a44 9a8a72 b98a55 c08a4c c9a578 9a5b34 5a3a24 9a6a3c 7b5a3a d8b070',
   steel: 'b9c1c6 dfe5e8 e6ebee 7f888d 959ea3 cdd4d8 aeb7bd 5a6066 3a4149', slab: 'cfcac0 d3cfc6', glass: '1d2a33 3f5160 34434e 4a5c69 2c3338 5c6f7c cfdde3',
   leaf: '4f8a3e 3f6b34 5d9440 568f3d 4b8236 63a047 35522c 3d5c32 2f5a2b 3a6a31 356330 40733a b99a35 a98a30 c9ab45', trunk: '7a5638 7a4334 7d4636 8b7c66',
-  cloth: '8f3b36 34496e 2f3b4c 55705a a8683a 6e4a63 4a5560 c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff fff3d8 ffe9b1'
+  cloth: '8a2b32 6f2229 8f3b36 34496e 2f3b4c 55705a a8683a 6e4a63 4a5560 c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff fff3d8 ffe9b1 a9c2d0'
 })) for (const h of s.split(' ')) HECHO[parseInt(h, 16)] = k;
 // Suelos y tejados: [metros por repetición, textura, tono]
-export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x6d5045], gym: [2, 'vinyl', 0x3f93c0], blue: [2, 'court', 0x7d9ab4], navy: [2, 'court', 0x3f72ab], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xa0947c], slab: [2.4, 'slab', 0xd9d5cb], infantil: [2.4, 'vinyl', 0xb79f72], aulaV: [2.4, 'vinyl', 0x8f9a94], informatica: [2.4, 'vinyl', 0x74808c], tarima: [1.8, 'wood', 0xa98056], azulejo: [1.2, 'baldosa', 0xb9c3c4], barro: [1.4, 'baldosa', 0x9a6d58], court: [2, 'court', 0x3f988b], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
+export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x6d5045], gym: [2, 'vinyl', 0x3f93c0], blue: [2, 'court', 0x7d9ab4], navy: [2, 'court', 0x3f72ab], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xa0947c], slab: [2.4, 'slab', 0xd9d5cb], gymC: [2, 'vinyl', 0x4a9cc6], gymB: [2, 'vinyl', 0x2c6c96], infantil: [2.4, 'vinyl', 0xb79f72], aulaV: [2.4, 'vinyl', 0x8f9a94], informatica: [2.4, 'vinyl', 0x74808c], tarima: [1.8, 'wood', 0xa98056], azulejo: [1.2, 'baldosa', 0xb9c3c4], barro: [1.4, 'baldosa', 0x9a6d58], court: [2, 'court', 0x3f988b], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
 // Capa y repeticiones por metro de un color, para las piezas redondeadas
 export const capaDeColor = (col, mat, fino) => { const k = mat || HECHO[col] || 'paint'; return [L[k], (fino || 1) / (M_[k] || 1)]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -23,7 +23,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 export function face(o, v, col, uv, mat) {
   let e1 = sub(v[1], v[0]), e2 = sub(v[3], v[0]); if (Math.hypot(...e1) < 1e-6) e1 = sub(v[2], v[3]); if (Math.hypot(...e2) < 1e-6) e2 = sub(v[2], v[1]); const n = unit(cross(e1, e2)), c = [0, 1, 2].map(i => (v[0][i] + v[1][i] + v[2][i] + v[3][i]) / 4);
   const k = mat || HECHO[col] || 'paint', luz = k === 'luz', capa = L[luz ? 'paint' : k], m = (o.fino || 1) / (M_[k] || 1); let a = unit(e1), b = unit(cross(n, a)); if ((k === 'wood' || k === 'steel') && Math.hypot(...e1) < Math.hypot(...e2)) { const q = a; a = b; b = q.map(x => -x); }
-  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? col === 0xfff3d8 ? 170 : col === 0xffe9b1 ? 155 : LUZ : 0, pieza = k === 'wood' || k === 'leaf' ? Math.abs(Math.sin(c[0] * 12.99 + c[1] * 78.2 + c[2] * 37.7) * 43758.5) % 1 * 255 : 128;
+  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? col === 0xfff3d8 ? 170 : col === 0xffe9b1 ? 155 : col === 0xa9c2d0 ? 152 : LUZ : 0, pieza = k === 'wood' || k === 'leaf' ? Math.abs(Math.sin(c[0] * 12.99 + c[1] * 78.2 + c[2] * 37.7) * 43758.5) % 1 * 255 : 128;
   v.forEach((q, j) => { o.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); o.m.push(capa, s, pieza, o.z || 0); uv ? o.t.push(...uv[j]) : o.t.push(dot(q, a) * m + d, dot(q, b) * m + d * .7); });
 }
 export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new Int8Array(o.n), 4, true)); g.setAttribute('aUv', new T.Float32BufferAttribute(o.t, 2)); g.setAttribute('aInfo', new T.BufferAttribute(new Uint8Array(o.m), 4)); return g; }
@@ -31,7 +31,7 @@ export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new
 const gris = (r, g, b, a) => { const t = new T.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 const U = { tA: { value: gris(132, 190, 132, 118) }, tN: { value: gris(127, 127, 255, 255) }, uK: { value: 1 / .214 } }; U.tA.value.colorSpace = U.tN.value.colorSpace = T.NoColorSpace;
 const filtro = (t, an) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-const N = 512, D = CAPAS.length, V = '7';
+const N = 512, D = CAPAS.length, V = '8';
 async function comprimida(R, f, formato, color, an) {
   const r = await fetch(`tex/${f}.bin?v=${V}`); if (!r.ok) throw new Error(f); const d = new Uint8Array(await r.arrayBuffer()), mips = []; let p = 0;
   for (let s = N; s >= 1; s >>= 1) { const b = Math.max(4, s) ** 2 * D; mips.push({ data: d.subarray(p, p + b), width: s, height: s }); p += b; } if (p !== d.length) throw new Error('tamaño de ' + f);
@@ -54,7 +54,7 @@ const DETALLE = `const vec3 DT[${CAPAS.length}] = vec3[${CAPAS.length}](${DET.ma
 const inc = k => `#include <${k}>`, VP = 'attribute vec2 aUv;\nattribute vec4 aInfo;\nvarying vec2 vT;\nflat varying vec3 vI;\n', FP = 'uniform mediump sampler2DArray tA;\nuniform mediump sampler2DArray tN;\nuniform float uK;\nvarying vec2 vT;\nflat varying vec3 vI;\n';
 const COLOR = 'vec4 tx = texture(tA, vec3(vT, vI.x)); tx.rgb = vec3(tx.r * 1.9318, tx.g, tx.b * 1.9318); vec3 tc = vec3(tx.r, 1., tx.b) * tx.a * tx.a * uK;\ndiffuseColor.rgb *= vI.y > 150. ? vec3(1.) : pow(tc, vec3(1.3)) * (.92 + vI.z * .000627);\n';
 // Luz indirecta (rejilla 3D) y sombra del sol, comunes a los dos modos
-const INDIRECTA = lig => `vec3 gp = rejilla(vW + gn * .35); vec4 g4 = texture(tG, gp); vec3 gc = g4.rgb * g4.rgb * ${(G3.max ** .8).toFixed(4)}, gd = ${lig ? 'vec3(0., .2, 0.)' : 'texture(tH, gp).rgb * 2. - 1.'}; if (uG < .5) { gc = vec3(.5 - .46 * uNo); gd = vec3(0.); g4.a = 0.; }\ngc *= 1. + .22 * (1. - uNo) * smoothstep(.42, .04, dot(gc, vec3(.2126, .7152, .0722))); // las galerías en sombra conservan detalle
+const INDIRECTA = lig => `vec3 gp = rejilla(vW + gn * .35); vec4 g4 = texture(tG, gp); vec3 gc = g4.rgb * g4.rgb * ${(G3.max ** .8).toFixed(4)}, gd = ${lig ? 'vec3(0., .2, 0.)' : 'texture(tH, gp).rgb * 2. - 1.'}; gc = max(gc, vec3(.034, .042, .06) * uNo); if (uG < .5) { gc = vec3(.5 - .46 * uNo); gd = vec3(0.); g4.a = 0.; }\ngc *= 1. + .22 * (1. - uNo) * smoothstep(.42, .04, dot(gc, vec3(.2126, .7152, .0722))); // las galerías en sombra conservan detalle
 float aire = smoothstep(.03, .22, g4.a);\n`;
 // Dos caras en el mismo plano (dintel y pared) parpadean: la del dintel gana por una millonésima de profundidad, sin mover vértices
 const PRIO = '\ngl_Position.z -= aInfo.w * 4e-6 * gl_Position.w;';
@@ -94,7 +94,7 @@ if (abs(gn.y) < .3 && (vI.x == 1. || vI.x == 2. || vI.x == 16.)) { float alt = v
     { vec3 v = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float ro = material.roughness, lu = dot(gc, vec3(.2126, .7152, .0722)); vec3 mate = gc * con * max(1. + 1.5 * dot(gd, v), .1); radiance = mate;
       if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; float suelo = ${b ? '.25' : 'vI.x == 7. ? .75 : .25'}; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); e = mix(vec3(dot(e, vec3(.2126, .7152, .0722))), e, .3 + .7 * aire); radiance = mix(e * clamp(lu / (mix(.42, .5, aire) * (1. - .72 * uNo)), suelo, 1.25), mate, smoothstep(.45, .85, ro)); }
       ${b ? '' : 'radiance *= clamp(tc.g * 1.1, .45, 1.);'} }`);
-  if (!b) r(inc('emissivemap_fragment'), VENTANAS('totalEmissiveRadiance +=') + 'if (vI.y > 150.) { float en = encendida(vI.y); totalEmissiveRadiance += diffuseColor.rgb * 1.5 * en; diffuseColor.rgb *= mix(.8, .1, en); }');
+  if (!b) r(inc('emissivemap_fragment'), VENTANAS('totalEmissiveRadiance +=') + 'if (vI.y > 150.) { float en = encendida(vI.y); totalEmissiveRadiance += diffuseColor.rgb * 1.5 * en; diffuseColor.rgb *= mix(vI.y < 154. ? .06 : .8, .1, en); }');
 };
 function par(o, b) {
   const p = new T.MeshStandardMaterial({ ...o, ...(b && { roughness: .42 }) }), q = new T.MeshBasicMaterial(o), k = b ? '-b' : '';
