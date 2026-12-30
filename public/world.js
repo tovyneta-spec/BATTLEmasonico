@@ -1,14 +1,14 @@
 // Construye la escena: todo el edificio va en unas pocas mallas para que dibujarlo cueste poco
-import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO, capaDeColor } from './materials.js'; import { luces } from './luz.js'; import { LAMP } from './lamparas.js'; export { VC };
+import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO, capaDeColor } from './materials.js'; import { luces } from './luz.js'; import { LAMP } from './lamparas.js'; import { interiores, ZOCALO } from './interiores.js'; export { VC };
 const tc = new T.Color(); const lin = h => { tc.setHex(h); return [tc.r, tc.g, tc.b]; };
 export class Builder {
   constructor(fino = 1, basto = 0) { this.fino = fino; this.basto = basto; this.z = 0; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
   // Pared con cada cara a su manera. Tipos: 0 exterior (hormigón), 1 sala (blanco y viga de hormigón), 2 pasillo (madera con banco y luz)
-  wall(s, front, back, door) { this.z = door ? 1 : 0;
-    const cuts = { 0: [], 1: [2.75], 2: [.45, 2.05, 2.15], 3: [1.1, 2.2] }, tone = (k, y) => k === 3 ? (y > 1.1 && y < 2.2 ? 0xb3ac9d : 0xaaa394) : door ? (k ? s.band || s.col : 0xe3b92a) : !k ? 0xb0a898 : k === 1 ? (y > 2.75 ? 0xb0a898 : 0xe9e5dc) : y < .45 ? 0x8f5526 : y < 2.05 ? 0xcf8a43 : y < 2.15 ? 0xffe9b0 : 0xeeebe3;
+  wall(s, front, back, door) { this.z = door ? 1 : 0; const zoc = [front, back].map(k => typeof k === 'string' ? ZOCALO[k] : 0); if (zoc[0]) front = 1; if (zoc[1]) back = 1;
+    const cuts = { 0: [], 1: [.1, 1.02, 1.07, 2.75], 2: [.45, 2.05, 2.15], 3: [1.1, 2.2] }, tone = (k, y, zo) => k === 1 && zo && !door && y < 1.07 ? y < .1 ? 0x5a6066 : y < 1.02 ? zo : 0xd8b070 : k === 3 ? (y > 1.1 && y < 2.2 ? 0xb3ac9d : 0xaaa394) : door ? (k ? s.band || s.col : 0xe3b92a) : !k ? 0xb0a898 : k === 1 ? (y > 2.75 ? 0xb0a898 : 0xe9e5dc) : y < .45 ? 0x8f5526 : y < 2.05 ? 0xcf8a43 : y < 2.15 ? 0xffe9b0 : 0xeeebe3;
     const w = (a, y, d) => [s.x + a * s.hx * s.c - d * s.hz * s.s, y, s.z + a * s.hx * s.s + d * s.hz * s.c];
     for (const d of [1, -1]) { const k = d > 0 ? front : back, ys = [s.y0, ...cuts[k].filter(y => y > s.y0 + .01 && y < s.y1 - .01), s.y1], L = .8 + .12 * Math.abs(s.s) + (d > 0 ? .06 : 0);
-      for (let i = 0; i < ys.length - 1; i++) { const lo = ys[i], hi = ys[i + 1], e = lo < .1 ? .82 : 1; this.quad(d > 0 ? [w(-1, lo, 1), w(1, lo, 1), w(1, hi, 1), w(-1, hi, 1)] : [w(1, lo, -1), w(-1, lo, -1), w(-1, hi, -1), w(1, hi, -1)], tone(k, (lo + hi) / 2), [L * e, L * e, L, L]); }
+      for (let i = 0; i < ys.length - 1; i++) { const lo = ys[i], hi = ys[i + 1], e = lo < .1 ? .82 : 1; this.quad(d > 0 ? [w(-1, lo, 1), w(1, lo, 1), w(1, hi, 1), w(-1, hi, 1)] : [w(1, lo, -1), w(-1, lo, -1), w(-1, hi, -1), w(1, hi, -1)], tone(k, (lo + hi) / 2, zoc[d > 0 ? 0 : 1]), [L * e, L * e, L, L]); }
       if (k === 2 && s.y0 < .1 && !door) for (let a = -s.hx + .45; a < s.hx - .3; a += .9) { const o = d * (s.hz + .012); this.box(s.x + a * s.c - o * s.s, Math.min(s.y1, 2.05) / 2, s.z + a * s.s + o * s.c, .025, Math.min(s.y1, 2.05) / 2, .012, 0x9a5f2a, s.c, s.s); }
       if (!k && s.y0 <= 0 && s.y1 >= 3.3 && s.hx > 1.5) { const n = Math.floor(s.hx * 2 / 2.7); for (let i = 0; i < n; i++) { const a = (i + .5 - n / 2) * 2.7, o = d * (s.hz + .02), q = (y, hy, c, hx, e = 0) => this.box(s.x + a * s.c - (o + d * e) * s.s, y, s.z + a * s.s + (o + d * e) * s.c, hx, hy, .02, c, s.c, s.s); q(1.75, .78, 0xf0efeb, 1); q(1.75, .72, i % 3 ? 0xdcdbd5 : 0x4a5c69, .93, .03); } } }
     const e = (...v) => this.quad(v, door ? 0xe3b92a : 0xc4bcab, [.72, .72, .78, .78]);
@@ -18,9 +18,10 @@ export class Builder {
   box(x, y, z, hx, hy, hz, col, c = 1, s = 0, ao = 1) {
     const w = (a, b, d) => [x + a * hx * c - d * hz * s, y + b * hy, z + a * hx * s + d * hz * c], lit = (nx, nz) => 0.66 + 0.2 * Math.abs(nx) + 0.1 * (nz > 0) + 0.06 * nx;
     const f = (nx, nz, ...v) => { const L = lit(nx * c - nz * s, nx * s + nz * c); this.quad(v, col, [L * ao, L * ao, L, L]); };
-    f(1, 0, w(1, -1, 1), w(1, -1, -1), w(1, 1, -1), w(1, 1, 1)); f(-1, 0, w(-1, -1, -1), w(-1, -1, 1), w(-1, 1, 1), w(-1, 1, -1));
-    f(0, 1, w(-1, -1, 1), w(1, -1, 1), w(1, 1, 1), w(-1, 1, 1)); f(0, -1, w(1, -1, -1), w(-1, -1, -1), w(-1, 1, -1), w(1, 1, -1));
-    this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]);
+    const o = this.sin | 0; // caras que no se dibujan: 1 +x, 2 -x, 4 +z, 8 -z, 16 arriba, 32 abajo
+    o & 1 || f(1, 0, w(1, -1, 1), w(1, -1, -1), w(1, 1, -1), w(1, 1, 1)); o & 2 || f(-1, 0, w(-1, -1, -1), w(-1, -1, 1), w(-1, 1, 1), w(-1, 1, -1));
+    o & 4 || f(0, 1, w(-1, -1, 1), w(1, -1, 1), w(1, 1, 1), w(-1, 1, 1)); o & 8 || f(0, -1, w(1, -1, -1), w(-1, -1, -1), w(-1, 1, -1), w(1, 1, -1));
+    o & 16 || this.quad([w(-1, 1, 1), w(1, 1, 1), w(1, 1, -1), w(-1, 1, -1)], col); o & 32 || this.quad([w(-1, -1, -1), w(1, -1, -1), w(1, -1, 1), w(-1, -1, 1)], col, [.62, .62, .62, .62]);
     return this;
   }
   // Malla de rejilla con normales suaves: f(i, j) → [posición, normal, u, v, tono]
@@ -67,13 +68,14 @@ const noise = (g, w, h, a, n) => { for (let i = 0; i < n; i++) { g.fillStyle = `
 const railTex = canvas(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const bar = (x, y, a, b, v) => { const q = v ? g.createLinearGradient(x, 0, x + a, 0) : g.createLinearGradient(0, y, 0, y + b); for (const [p, c] of [[0, '#a8901c'], [.3, '#ead049'], [.55, '#dcc02f'], [1, '#927b14']]) q.addColorStop(p, c); g.fillStyle = q; g.fillRect(x, y, a, b); }; for (let i = 0; i < 8; i++) bar(i * w / 8, 0, 14, h, 1); bar(0, 0, w, 36); bar(0, h - 80, w, 80);
   g.globalCompositeOperation = 'source-atop'; noise(g, w, h, .1, 5000); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(110,62,25,${Math.random() * .35})`; const y = Math.random() < .5 ? h - 82 + Math.random() * 12 : Math.random() * h; g.fillRect(Math.random() * w, y, 1 + Math.random() * 5, 2 + Math.random() * 9); } });
 const covers = M.solids.filter(s => s.roof && !s.gal); export const inside = (x, z) => covers.some(s => { const a = x - s.x, b = z - s.z; return Math.abs(a * s.c + b * s.s) < s.hx - s.m - .05 && Math.abs(-a * s.s + b * s.c) < s.hz - s.m - .05; });
-const side = (x, z) => { if (!inside(x, z)) return 0; const p = M.PX(x), q = M.PY(z); if (p > 748 && p < 985 && q > 482 && q < 635) return 1; const h = Math.hypot(p - 725, q - 460); if (p > 725 && q < 460 && h > 222) return 1; const r = M.rooms.find(r => r.type !== 'radial' && p > r.x0 && p < r.x1 && q > r.y0 && q < r.y1); return !r ? 2 : r.reg === 'COM' ? 3 : 1; };
+const side = (x, z) => { if (!inside(x, z)) return 0; const p = M.PX(x), q = M.PY(z); if (p > 748 && p < 985 && q > 482 && q < 635) return 'PAB'; const h = Math.hypot(p - 725, q - 460); if (p > 725 && q < 460 && h > 222) return 'RAD'; const r = M.rooms.find(r => r.type !== 'radial' && p > r.x0 && p < r.x1 && q > r.y0 && q < r.y1); return !r ? 2 : r.reg === 'COM' ? 3 : r.reg; }; // 0 calle, 2 pasillo, 3 comedor, o el edificio de la sala
 export function buildWorld(scene) {
   const chunks = {}, at = (x, z) => chunks[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)] ||= new Builder(), verde = (x, z) => chunks[`v${Math.floor(x / 28)},${Math.floor(z / 28)}`] ||= new Builder(); // la vegetación va en trozos de 28 m: solo se dibuja la que entra en pantalla
   for (const s of M.solids) { if (s.hide) continue;
     const b = at(s.x, s.z), add = (lo, hi, col, g = 0, ao = 1) => b.box(s.x, (lo + hi) / 2, s.z, s.hx + g, (hi - lo) / 2, s.hz + g, col, s.c, s.s, ao);
     if (s.wall) b.wall(s, side(s.x - s.s * .7, s.z + s.c * .7), side(s.x + s.s * .7, s.z - s.c * .7), s.y0 > 2.6);
-    else if (s.desk) { if (s.hx === .6) { const f = (y, o, hy, hz) => b.box(s.x - o * s.s, y, s.z + o * s.c, .2, hy, hz, 0xc8642a, s.c, s.s); f(.45, .62, .02, .2); f(.72, .82, .14, .02); b.box(s.x - .62 * s.s, .22, s.z + .62 * s.c, .16, .22, .015, 0x55606b, s.c, s.s); } b.box(s.x, s.y1 - .04, s.z, s.hx, .04, s.hz, s.col, s.c, s.s); for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { const a = i * (s.hx - .06), d = j * (s.hz - .06); b.box(s.x + a * s.c - d * s.s, .34, s.z + a * s.s + d * s.c, .03, .34, .03, 0x55606b, s.c, s.s); } }
+    else if (s.libreria || s.estanteria || s.cajon || s.taburete || s.cubos) continue; // los dibuja interiores.js
+    else if (s.desk) { b.box(s.x, s.y1 - .04, s.z, s.hx, .04, s.hz, s.col, s.c, s.s); for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) { const a = i * (s.hx - .06), d = j * (s.hz - .06); b.box(s.x + a * s.c - d * s.s, .34, s.z + a * s.s + d * s.c, .03, .34, .03, 0x55606b, s.c, s.s); } }
     else if (s.col === 0x7a5638) continue; // tronco de árbol: lo dibuja 'arbol' con más forma
     else if (HECHO[s.col] === 'leaf') { const hy = (s.y1 - s.y0) / 2; verde(s.x, s.z).suave(s.x, (s.y0 + s.y1) / 2 - .1, s.z, s.hx - .03, hy + .07, s.hz - .03, s.col, { c: s.c, s: s.s, r: .17, paso: Math.max(1, Math.max(s.hx, s.hz) / 6), bulto: .022, k0: .62 }); }
     else add(s.y0, s.y1, s.col, 0, s.roof ? 1 : .72);
@@ -122,14 +124,11 @@ export function buildWorld(scene) {
   const alpha = [];
   for (const d of M.decor) { const b = at(d.x || 0, d.z || 0);
     if (d.k === 'tree') arbol(verde(d.x, d.z), d.x, d.z, d.s, d.fall);
-    else if (d.k === 'pc') { const c = Math.cos(d.rot), s = Math.sin(d.rot); b.box(d.x, 1, d.z, .28, .2, .03, 0x23303a, c, s).box(d.x, 1, d.z + .035, .25, .17, .005, 0x5fc6ff, c, s).box(d.x, .78, d.z, .05, .05, .05, 0x23303a, c, s); }
     else if (d.k === 'arb') { for (const [a, l] of [[.4, .5], [2.3, .42], [3.9, .55], [5.4, .38]]) verde(d.x, d.z).tubo([0, 1, 2, 3, 4, 5].map(i => { const e = (.1 + l * i * .36) * d.s, g = a + Math.sin(i * 1.7 + a) * .16; return [d.x + Math.cos(g) * e, (i * .54 - .02) * d.s, d.z + Math.sin(g) * e, .17 - i * .02]; }), 0x7d4636, 7, .8, .08);
       for (const [i, [ox, oy, oz, q, c]] of [[0, 3.2, 0, 1.2, 0x2f5a2b], [1, 2.9, .6, .88, 0x3a6a31], [-1, 2.95, .4, .92, 0x356330], [.1, 2.88, -1.1, .88, 0x40733a], [.15, 3.6, .1, .85, 0x3a6a31]].entries()) verde(d.x, d.z).suave(d.x + ox * d.s, oy * d.s, d.z + oz * d.s, q * d.s, q * .62 * d.s, q * d.s, c, { c: Math.cos(i * 1.9), s: Math.sin(i * 1.9), r: q * .57 * d.s, nr: i % 2 ? 1 : 2, paso: d.s * 2, bulto: .05 * d.s, k0: .55 }); }
     else if (d.k === 'rug') { b.box(d.x, .012, d.z, 1.1, .012, 1.1, 0x9a3f7a, .92, .38); b.box(d.x, .014, d.z, 1.1, .012, 1.1, 0x9a3f7a, .38, .92); }
-    else if (d.k === 'silla') b.box(d.x, .45, d.z, .2, .02, .2, 0x8b9094).box(d.x, .72, d.z + d.d * .19, .2, .13, .015, 0x8b9094).box(d.x, .22, d.z, .15, .21, .012, 0x5a6066);
     else if (d.k === 'linea') { b.box(d.x, .96, d.z, d.w + .05, .02, .4, 0xdfe5e8); for (const y of [.8, .84]) b.box(d.x, y, d.z + .5 + (y - .8) * 3, d.w, .015, .02, 0xe6ebee); for (let i = -4; i <= 4; i++) b.box(d.x + i, .985, d.z, .38, .012, .24, i % 2 ? 0x7f888d : 0x959ea3); for (const e of [-1, 0, 1]) b.box(d.x + e * (d.w - .1), 1.2, d.z + .28, .02, .24, .02, 0xcdd4d8); b.box(d.x, 1.45, d.z + .12, d.w, .02, .28, 0xcfdde3); }
-    else if (d.k === 'easel') b.box(d.x - .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x + .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x, 1.3, d.z + .06, .42, .52, .02, 0xeef2ea).box(d.x - .08, 1.35, d.z + .085, .2, .22, .004, 0x8fc0b0).box(d.x + .1, 1.2, d.z + .088, .14, .16, .004, 0xd9a08a).box(d.x, .75, d.z + .06, .42, .03, .06, 0xb98450);
-    else if (d.k === 'board') b.box(d.x, 1.7, d.z, 1.5, .6, .03, 0x8a6a44).box(d.x, 1.7, d.z + .03, 1.42, .53, .015, 0x2d5a45).box(d.x, 1.72, d.z + .05, .8, .015, .004, 0xe8efe8).box(d.x - .3, 1.55, d.z + .05, .5, .015, .004, 0xe8efe8);
+    else if (d.k === 'easel') b.box(d.x - .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x + .32, .85, d.z, .03, .85, .03, 0xb98450).box(d.x, 1.3, d.z + .06, .42, .52, .02, 0xeef2ea).box(d.x, .75, d.z + .06, .42, .03, .06, 0xb98450);
     else if (d.k === 'cliff') b.quad([[d.x0, M.LOW, d.z], [d.x1, M.LOW, d.z], [d.x1, 0, d.z], [d.x0, 0, d.z]], 0x9a9484);
     else if (d.k === 'cyp') cypress(verde(d.x, d.z), d.x, d.z, d.h);
     else if (d.k === 'hoop') alpha.push(d); }
@@ -138,6 +137,9 @@ export function buildWorld(scene) {
   // Suelos
   const nF = () => ({ p: [], u: [], i: [], c: [], n: [], t: [], m: [] }), F = nF(), RA = nF(); const fq = (mat, v, sc, uv) => { const s = SUELO[mat], f = s ? F : RA, n = f.p.length / 3, w = uv || v.map(q => [q[0] / sc, q[2] / sc]), l = s ? lin(s[2]) : [1, 1, 1]; face(f, v, 0, w, s ? s[1] : 'paint'); v.forEach((q, j) => { f.p.push(...q); f.u.push(...w[j]); f.c.push(...l); }); f.i.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   const rect = (x0, z0, x1, z1, y, mat) => fq(mat, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], SUELO[mat][0]);
+  // Suelo propio de cada tipo de sala. Va antes que el general para que la tarjeta descarte el de debajo sin pintarlo
+  const SU = { kinder: 'infantil', art: 'aulaV', pc: 'informatica', bath: 'azulejo', kitchen: 'barro', radial: 'tarima' }; for (const r of M.rooms) { const m = SU[r.type] || (r.type === 'class' && r.reg === 'EST' ? 'tarima' : 0); if (!m) continue; if (r.type !== 'radial') { rect(X(r.x0), Z(r.y0), X(r.x1), Z(r.y1), .008, m); continue; }
+    for (let i = 0; i < 2; i++) { const t0 = r.a + (i - 1) * 7.5 * D, t1 = t0 + 7.5 * D, P = (q, t) => [X(725 + q * Math.cos(t)), .008, Z(460 + q * Math.sin(t))], v = [P(222, t0), P(222, t1), P(300, t1), P(300, t0)], c = Math.cos(r.a), s = Math.sin(r.a); fq(m, v, 1, v.map(p => [(p[0] * c + p[2] * s) / 1.8, (p[2] * c - p[0] * s) / 1.8])); } }
   for (const f of M.floors) {
     if (f.ring) { const [a, b] = f.ring; for (let k = 0; k < 12; k++) { const t0 = (-90 + k * 7.5) * D, t1 = t0 + 7.5 * D, P = (r, t) => [X(725 + r * Math.cos(t)), 0, Z(460 + r * Math.sin(t))]; fq(f.mat, [P(a, t0), P(a, t1), P(b, t1), P(b, t0)], SUELO[f.mat][0]); } continue; }
     rect(f.x0, f.z0, f.x1, f.z1, f.y, f.mat);
@@ -154,7 +156,8 @@ export function buildWorld(scene) {
     for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832, u = t + .27, p = (r, q) => [mx + r * Math.cos(q), y, mz + r * Math.sin(q)]; L.quad([p(1.8 - w, u), p(1.8 + w, u), p(1.8 + w, t), p(1.8 - w, t)], 0xffffff); } };
   court(558, 714, 714, 921, .02); court(769, 750, 901, 921, M.LOW + .02); court(800, 490, 932, 627, .02); for (const [a, b, c, d] of M.blue) court(a + 3, b + 3, c - 3, d - 3, .03);
   scene.add(new T.Mesh(L.geo(), VF));
-  for (const k in chunks) { const m = new T.Mesh(chunks[k].geo(), VC); m.matrixAutoUpdate = false; m.castShadow = true; scene.add(m); }
+  interiores(scene, chunks, Builder);
+  for (const k in chunks) { const m = new T.Mesh(chunks[k].geo(), VC); m.matrixAutoUpdate = false; m.castShadow = k[0] !== 'i'; m.userData.detalle = k[0] === 'i'; scene.add(m); }
   for (const s of M.signs) { const t = new T.CanvasTexture(canvas(512, 80, (g, w, h) => { g.fillStyle = '#1f3b4d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 54px "Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.txt, w / 2, h / 2 + 3); })); t.colorSpace = 'srgb'; t.anisotropy = an;
     const m = new T.Mesh(new T.PlaneGeometry(2.9, .45), new T.MeshBasicMaterial({ map: t })); m.position.set(s.x, s.y, s.z); m.rotation.y = s.rot; scene.add(m); }
 }

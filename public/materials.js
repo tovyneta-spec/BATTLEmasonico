@@ -8,14 +8,14 @@ const M_ = { paint: 1.5, concrete: 2.4, plaster: 1.6, wood: 1.5, steel: 1, leaf:
 // Color de una pieza → de qué está hecha. Lo que no aparece es pintura.
 export const HECHO = {}; for (const [k, s] of Object.entries({
   concrete: 'a9a294 a8a294 b0a898 a39c8d 9c9586 8a8375 c4bcab b3ac9d aaa394 a39d8d 9a9484 d6cfc1 d6d6d2',
-  plaster: 'e9e5dc eeebe3 4f8f6b 3f86a8 6b62b0 d98a3a c4574d b5552f c79a2c 2d5a45',
-  wood: '8f5526 cf8a43 9a5f2a c89b63 b98450 c58f52 b27c42 8a6a44 9a8a72 b98a55 c08a4c c9a578 9a5b34 5a3a24 9a6a3c 7b5a3a d8b070',
-  steel: 'b9c1c6 dfe5e8 e6ebee 7f888d 959ea3 cdd4d8 aeb7bd 5a6066 3a4149', slab: 'cfcac0 d3cfc6', glass: '3f5160 34434e 4a5c69 2c3338 5c6f7c cfdde3',
+  baldosa: 'dfe9e8 4f8fa3', plaster: '7fa08a 7596aa 8d88ab b0776c b79f62 9a7a68 e9e5dc eeebe3 4f8f6b 3f86a8 6b62b0 d98a3a c4574d b5552f c79a2c 2d5a45',
+  wood: 'b98a55 a87a45 8f5526 cf8a43 9a5f2a c89b63 b98450 c58f52 b27c42 8a6a44 9a8a72 b98a55 c08a4c c9a578 9a5b34 5a3a24 9a6a3c 7b5a3a d8b070',
+  steel: 'b9c1c6 dfe5e8 e6ebee 7f888d 959ea3 cdd4d8 aeb7bd 5a6066 3a4149', slab: 'cfcac0 d3cfc6', glass: '1d2a33 3f5160 34434e 4a5c69 2c3338 5c6f7c cfdde3',
   leaf: '4f8a3e 3f6b34 5d9440 568f3d 4b8236 63a047 35522c 3d5c32 2f5a2b 3a6a31 356330 40733a b99a35 a98a30 c9ab45', trunk: '7a5638 7a4334 7d4636 8b7c66',
-  cloth: 'c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff fff3d8 ffe9b1'
+  cloth: '8f3b36 34496e 2f3b4c 55705a a8683a 6e4a63 4a5560 c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff fff3d8 ffe9b1'
 })) for (const h of s.split(' ')) HECHO[parseInt(h, 16)] = k;
 // Suelos y tejados: [metros por repetición, textura, tono]
-export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x6d5045], gym: [2, 'vinyl', 0x3f93c0], blue: [2, 'court', 0x7d9ab4], navy: [2, 'court', 0x3f72ab], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xa0947c], slab: [2.4, 'slab', 0xd9d5cb], court: [2, 'court', 0x3f988b], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
+export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x6d5045], gym: [2, 'vinyl', 0x3f93c0], blue: [2, 'court', 0x7d9ab4], navy: [2, 'court', 0x3f72ab], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xa0947c], slab: [2.4, 'slab', 0xd9d5cb], infantil: [2.4, 'vinyl', 0xb79f72], aulaV: [2.4, 'vinyl', 0x8f9a94], informatica: [2.4, 'vinyl', 0x74808c], tarima: [1.8, 'wood', 0xa98056], azulejo: [1.2, 'baldosa', 0xb9c3c4], barro: [1.4, 'baldosa', 0x9a6d58], court: [2, 'court', 0x3f988b], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
 // Capa y repeticiones por metro de un color, para las piezas redondeadas
 export const capaDeColor = (col, mat, fino) => { const k = mat || HECHO[col] || 'paint'; return [L[k], (fino || 1) / (M_[k] || 1)]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -31,7 +31,7 @@ export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new
 const gris = (r, g, b, a) => { const t = new T.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 const U = { tA: { value: gris(132, 190, 132, 118) }, tN: { value: gris(127, 127, 255, 255) }, uK: { value: 1 / .214 } }; U.tA.value.colorSpace = U.tN.value.colorSpace = T.NoColorSpace;
 const filtro = (t, an) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-const N = 512, D = CAPAS.length, V = '6';
+const N = 512, D = CAPAS.length, V = '7';
 async function comprimida(R, f, formato, color, an) {
   const r = await fetch(`tex/${f}.bin?v=${V}`); if (!r.ok) throw new Error(f); const d = new Uint8Array(await r.arrayBuffer()), mips = []; let p = 0;
   for (let s = N; s >= 1; s >>= 1) { const b = Math.max(4, s) ** 2 * D; mips.push({ data: d.subarray(p, p + b), width: s, height: s }); p += b; } if (p !== d.length) throw new Error('tamaño de ' + f);
@@ -92,7 +92,7 @@ if (abs(gn.y) < .3 && (vI.x == 1. || vI.x == 2. || vI.x == 16.)) { float alt = v
   // Reflejos capturados del mapa, atenuados por la luz que de verdad llega a cada punto
   r(inc('lights_fragment_maps'), c.lights_fragment_maps + `
     { vec3 v = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float ro = material.roughness, lu = dot(gc, vec3(.2126, .7152, .0722)); vec3 mate = gc * con * max(1. + 1.5 * dot(gd, v), .1); radiance = mate;
-      if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; float suelo = ${b ? '.25' : 'vI.x == 7. ? .75 : .25'}; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); radiance = mix(e * clamp(lu / (mix(.42, .5, aire) * (1. - .72 * uNo)), suelo, 1.25), mate, smoothstep(.45, .85, ro)); }
+      if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; float suelo = ${b ? '.25' : 'vI.x == 7. ? .75 : .25'}; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); e = mix(vec3(dot(e, vec3(.2126, .7152, .0722))), e, .3 + .7 * aire); radiance = mix(e * clamp(lu / (mix(.42, .5, aire) * (1. - .72 * uNo)), suelo, 1.25), mate, smoothstep(.45, .85, ro)); }
       ${b ? '' : 'radiance *= clamp(tc.g * 1.1, .45, 1.);'} }`);
   if (!b) r(inc('emissivemap_fragment'), VENTANAS('totalEmissiveRadiance +=') + 'if (vI.y > 150.) { float en = encendida(vI.y); totalEmissiveRadiance += diffuseColor.rgb * 1.5 * en; diffuseColor.rgb *= mix(.8, .1, en); }');
 };
@@ -101,11 +101,12 @@ function par(o, b) {
   p.onBeforeCompile = pbr(b); p.customProgramCacheKey = () => 'pbr' + k; q.onBeforeCompile = rapido(b); q.customProgramCacheKey = () => 'rapido' + k; p.userData.otro = q; q.userData.otro = p; return p;
 }
 export let VC = par({ vertexColors: true }), VF = par({ vertexColors: true, side: T.DoubleSide }); // volúmenes; suelos y tejados
+export function laminas(map) { const a = par({ map }, true); return estado.modo === 'rapido' ? a.userData.otro : a; }
 export function barandilla(map) { const a = par({ map, side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true }, true); return estado.modo === 'rapido' ? a.userData.otro : a; }
 // Pasada previa de profundidad del mapa: las superficies tapadas no llegan a iluminarse
 const previas = []; export function previa(scene) {
   const m = [0, T.DoubleSide].map(side => { const q = new T.MeshBasicMaterial({ side, colorWrite: false, fog: false }); q.onBeforeCompile = s => { s.vertexShader = 'invariant gl_Position;\nattribute vec4 aInfo;\n' + s.vertexShader.replace(inc('project_vertex'), inc('project_vertex') + PRIO); }; return q; });
-  for (const o of scene.children.filter(o => o.isMesh && o.castShadow && !o.material.alphaTest)) { const p = new T.Mesh(o.geometry, m[o.material.side ? 1 : 0]); p.matrixAutoUpdate = false; p.renderOrder = -1; p.visible = estado.modo !== 'rapido'; previas.push(p); scene.add(p); }
+  for (const o of scene.children.filter(o => o.isMesh && (o.castShadow || o.userData.detalle || o.userData.lamina) && !o.material.alphaTest)) { const p = new T.Mesh(o.geometry, m[o.material.side ? 1 : 0]); p.matrixAutoUpdate = false; p.renderOrder = -1; p.visible = estado.modo !== 'rapido'; o.userData.previa = p; previas.push(p); scene.add(p); }
 }
 // Cambia todo el juego entre PBR completo y el modo rápido
 export function modo(R, scene, m, sinComprimir) {

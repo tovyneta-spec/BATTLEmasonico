@@ -53,6 +53,7 @@ El repositorio lleva un `Dockerfile`. En Northflank (o similar): servicio con co
 - Gráficos en Ajustes: «Máximos» usa siempre PBR, «Mínimos» el modo rápido (con las mismas sombras y luz indirecta, sin relieve), y «Automático» empieza en PBR y pasa al rápido si el equipo no llega.
 - `public/luz.js`: sol, cielo, sombras, reflejos y exposición. `public/lamparas.js`: dónde está cada lámpara. `node herramientas/luz.mjs` recalcula la luz del día y `NOCHE=1 node herramientas/luz.mjs` la de la noche (unos 5 minutos cada una): hay que lanzarlo si cambia el mapa, sus colores o el sol, y subir `V` en `materials.js`.
 - `public/menu.js` e `index.html`: menú, ajustes y estadísticas (se guardan en cada navegador). `node herramientas/iconos.cjs` rehace los iconos de `public/img` si cambian las armas.
+- `public/interiores.js`: muebles, puertas, ventanas y láminas de las paredes. Solo es dibujo; lo que choca está en `map.js`.
 - `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
 - `public/shared/sim.js`: armas, objetos y movimiento.
 - `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.

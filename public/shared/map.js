@@ -3,7 +3,8 @@ export const S = 0.13, OX = 725, OY = 560;
 export const X = px => (px - OX) * S, Z = py => (py - OY) * S;
 export const PX = x => x / S + OX, PY = z => z / S + OY;
 export const H = 3.4, LOW = -2.4, SH = 0.3, SN = 8;
-export const solids = [], rooms = [], floors = [], signs = [], decor = [];
+// vanos: puertas (d) y ventanas (w), para dibujar sus marcos
+export const vanos = [], solids = [], rooms = [], floors = [], signs = [], decor = [];
 
 export const REG = {
   NO: 'Aulas noroeste', COM: 'Comedor', RAD: 'Ala radial', PAT: 'Patio interior', INF: 'Informática y baños',
@@ -49,6 +50,7 @@ function wall(x1, y1, x2, y2, o = {}) {
   ops.sort((a, b) => a[0] - b[0]);
   let p = 0;
   for (const [a, b, k] of ops) {
+    vanos.push({ k, x: ax + ux * (a + b) / 2, z: az + uz * (a + b) / 2, hw: (b - a) / 2, c: ux, s: uz });
     seg(p, a, y0, h);
     if (k === 'd') seg(a + T, b - T, 2.7, h); else { seg(a, b, y0, 1.1); seg(a + T, b - T, 2.4, h); }
     p = b;
@@ -214,26 +216,27 @@ for (const r of rooms) {
   if (r.type === 'class' || r.type === 'pc') {
     for (let i = -1; i <= 1; i++) for (const j of [-1, 1]) desk(X(mx + i * 21), Z(my + j * 11), 0, r.type === 'pc');
     r.loot.push([X(r.x0 + 12), Z(r.y0 + 10)]);
-    decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
-    box(X(r.x1 - 14), Z(r.y1) - 0.45, 0.9, 0.28, 0, 1.9, 0xc08a4c);
+    if (h > 75 && r.type === 'class') box(X(mx + 26), Z(r.y0 + 15), 0.8, 0.35, 0, 0.75, 0xc89b63, { rot: Math.PI, desk: 1, profe: 1 }); // mesa del profesorado
+    box(X(r.x1 - 14), Z(r.y1) - 0.45, 0.9, 0.28, 0, 1.9, 0xc08a4c, { libreria: 1 });
   } else if (r.type === 'art') { // dibujo: caballetes y mesa
     box(X(mx + 14), Z(my + 14), 1.5, 0.6, 0, 0.85, 0xc9a578, { desk: 1 }); for (const [i, j] of [[-22, -14], [0, -18], [20, -14], [-24, 14]]) { box(X(mx + i), Z(my + j), 0.4, 0.12, 0, 1.9, 0xb98450, { hide: 1 }); decor.push({ k: 'easel', x: X(mx + i), z: Z(my + j) }); }
-    decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
   } else if (r.type === 'kinder') { // aulas de infantil: sillas en corro y estantería baja
-    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; box(X(mx - 8) + Math.cos(a) * 2.5, Z(my) + Math.sin(a) * 2.5, 0.2, 0.2, 0, 0.38, 0xb5542c, { rot: a }); }
+    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; box(X(mx - 8) + Math.cos(a) * 2.5, Z(my) + Math.sin(a) * 2.5, 0.2, 0.2, 0, 0.38, 0xb5542c, { rot: a, taburete: 1 }); }
     decor.push({ k: 'rug', x: X(mx - 8), z: Z(my) }); box(X(r.x0 + 10), Z(r.y1 - 16), 0.4, 1.1, 0, 0.45, 0xc9443c); box(X(r.x0 + 6), Z(r.y1 - 16), 0.12, 1.1, 0.45, 0.85, 0xc9443c);
-    box(X(r.x1 - 20), Z(r.y1) - 0.5, 1.4, 0.3, 0, 1.0, 0xc89b63); r.loot.push([X(r.x0 + 12), Z(r.y0 + 10)]); decor.push({ k: 'board', x: X(mx), z: Z(r.y0) + 0.16 });
+    box(X(r.x1 - 20), Z(r.y1) - 0.5, 1.4, 0.3, 0, 1.0, 0xc89b63, { cubos: 1 }); r.loot.push([X(r.x0 + 12), Z(r.y0 + 10)]);
   } else if (r.type === 'dining') {
     r.loot = [];
     for (let j = 0; j < 4; j++) for (const i of [-1, 1]) { const x = X(mx + i * 25), z = Z(364 + j * 22); box(x, z, 2.6, 0.42, 0, 0.78, 0xf4f4f1, { desk: 1 });
       for (const d of [-1, 1]) { box(x, z + d * 0.75, 2.4, 0.2, 0, 0.42, 0x8b9094, { hide: 1 }); for (const k of [-1.8, -0.6, 0.6, 1.8]) decor.push({ k: 'silla', x: x + k, z: z + d * 0.75, d }); } if (j % 2) r.loot.push([X(mx), z]); }
     box(X(647), Z(331.5), 4.6, 0.36, 0, 0.95, 0xb9c1c6); decor.push({ k: 'linea', x: X(647), z: Z(331.5), w: 4.6 }); // línea de autoservicio
   } else if (r.type === 'kitchen') {
-    r.loot = [[X(640), Z(304)]]; box(X(625), Z(281), 2, 0.4, 0, 1, 0xaeb7bd); box(X(665), Z(281), 1.6, 0.4, 0, 1.9, 0xdfe5e8);
+    r.loot = [[X(640), Z(304)]]; box(X(625), Z(281), 2, 0.4, 0, 1, 0xaeb7bd, { fogon: 1 }); box(X(665), Z(281), 1.6, 0.4, 0, 1.9, 0xdfe5e8, { nevera: 1 });
   } else if (r.type === 'bath') {
-    for (const f of [0.3, 0.55, 0.8]) box(X(r.x0 + w * f), Z(r.y1) - 1, 0.05, 0.85, 0.2, 2.1, 0x8fb7c9);
+    for (const f of [0.3, 0.55, 0.8]) box(X(r.x0 + w * f), Z(r.y1) - 1, 0.05, 0.85, 0.2, 2.1, 0x8fb7c9, { mampara: 1 });
+    for (const f of [0.425, 0.675, 0.9]) box(X(r.x0 + w * f), Z(r.y1) - 0.45, 0.2, 0.3, 0, 0.8, 0xf1f0ea, { hide: 1, vater: 1 });
+    if (r.reg === 'INF') box(X(r.x1) - 0.38, Z(r.y0 + 14), 0.25, 1.5, 0, 0.85, 0xe9ecea, { hide: 1, pila: 1 }); else box(X(mx), Z(r.y0) + 0.38, 1.5, 0.25, 0, 0.85, 0xe9ecea, { hide: 1, pila: 1 });
   } else if (r.type === 'store') {
-    box(X(r.x1 - 20), Z(my), 0.4, h * S * 0.28, 0, 2, 0x9a8a72); box(X(mx - 10), Z(r.y1 - 8), 0.8, 0.5, 0, 0.9, 0xb98a55);
+    box(X(r.x1 - 20), Z(my), 0.4, h * S * 0.28, 0, 2, 0x9a8a72, { estanteria: 1 }); box(X(mx - 10), Z(r.y1 - 8), 0.8, 0.5, 0, 0.9, 0xb98a55, { cajon: 1 });
     r.loot.push([X(r.x1 - 10), Z(my)]);
   }
 }
