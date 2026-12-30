@@ -3,7 +3,7 @@ import http from 'http'; import fs from 'fs'; import os from 'os'; import path f
 import { WebSocketServer } from './lib/ws/wrapper.mjs';
 import { Room, FREEZE } from './partida.js';
 const PORT = +process.env.PORT || 3000, ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 export function lan() {
   const r = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l) if (i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254'))
     r.push([(/virtual|vmware|vethernet|wsl|docker|tailscale|vpn/i.test(n) ? 5 : 0) + (i.address.startsWith('192.168.') ? 0 : 1), i.address]);
@@ -35,7 +35,7 @@ wss.on('connection', ws => {
       const c = String(m.code || '').toUpperCase().slice(0, 4); room = rooms.get(c);
       if (m.code && !room) return send({ t: 'err', m: `No existe la sala ${c}` });
       if (!room) { if (rooms.size >= 20) return send({ t: 'err', m: 'Demasiadas salas abiertas' }); room = new Room(code()); room.lan = lan(); rooms.set(room.code, room); }
-      me = room.join(String(m.name || '').replace(/[<>&"]/g, '').trim().slice(0, 14) || 'Jugador', send);
+      me = room.join(String(m.name || '').replace(/[<>&"]/g, '').trim().slice(0, 14) || 'Jugador', send, m.color);
       if (!me) { room = null; send({ t: 'err', m: 'La sala está llena' }); }
     } else if (m.t === 'ping') send({ t: 'pong', c: m.c });
     else if (room && me) room.message(me, m);

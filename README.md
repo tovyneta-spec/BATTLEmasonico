@@ -48,9 +48,10 @@ El repositorio lleva un `Dockerfile`. En Northflank (o similar): servicio con co
 - `public/materials.js`: materiales PBR, qué material tiene cada color y modo rápido. `herramientas/texturas.py` regenera `public/tex` (no hace falta para jugar).
 - Gráficos en Ajustes: «Máximos» usa siempre PBR, «Mínimos» el modo rápido (con las mismas sombras y luz indirecta, sin relieve), y «Automático» empieza en PBR y pasa al rápido si el equipo no llega.
 - `public/luz.js`: sol, cielo, sombras, reflejos y exposición. `node herramientas/luz.mjs` recalcula la luz indirecta (unos 5 minutos): hay que lanzarlo si cambia el mapa, sus colores o el sol, y subir `V` en `materials.js`.
+- `public/menu.js` e `index.html`: menú, ajustes y estadísticas (se guardan en cada navegador). `node herramientas/iconos.cjs` rehace los iconos de `public/img` si cambian las armas.
 - `public/shared/map.js`: mapa, en coordenadas del plano, y nombres de las zonas (`REG` y `sign`).
 - `public/shared/sim.js`: armas, objetos y movimiento.
 - `partida.js`: tiempos de la zona, botín y reglas. `bots.js`: comportamiento de los bots.
 - `node pruebas/partidas.js` y `node pruebas/red.js`: pruebas.
 
-Incluye [three.js](https://threejs.org) y [ws](https://github.com/websockets/ws), ambas con licencia MIT.
+Incluye [three.js](https://threejs.org) y [ws](https://github.com/websockets/ws), ambas con licencia MIT. La letra es [Barlow](https://github.com/jpt/barlow), con licencia OFL.

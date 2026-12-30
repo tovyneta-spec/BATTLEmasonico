@@ -13,9 +13,9 @@ const conn = open => { const s = new Set(open), q = [open[0]]; s.delete(open[0])
 export class Room {
   constructor(code) { this.code = code; this.state = 'lobby'; this.max = 8; this.bots = true; this.diff = 'normal'; this.members = []; this.ps = []; this.nid = 1; this.lan = []; }
   humans() { return this.members; }
-  join(name, send) {
+  join(name, send, pref) {
     if (this.members.length >= 8) return null;
-    const used = new Set(this.members.map(m => m.color)); let color = 0; while (used.has(color)) color++;
+    const used = new Set(this.members.map(m => m.color)); let color = 0; while (used.has(color)) color++; if (Number.isInteger(pref) && pref >= 0 && pref < 8 && !used.has(pref)) color = pref;
     while (this.members.some(m => m.name === name)) name = name.slice(0, 12) + (Math.random() * 9 + 1 | 0);
     const m = { id: this.nid++, name, color, send, wins: 0 }; this.members.push(m); if (this.members.length > this.max) this.max = this.members.length;
     send({ t: 'hi', id: m.id, code: this.code }); this.lobby(); if (this.state !== 'lobby') send(this.startMsg()); return m;
@@ -29,6 +29,7 @@ export class Room {
       if (d.max) this.max = Math.round(Math.max(Math.max(2, this.members.length), num(d.max, 2, 8))); if (typeof d.bots === 'boolean') this.bots = d.bots; if (Object.hasOwn(DIFF, d.diff)) this.diff = d.diff; this.lobby();
     } else if (d.t === 'start' && lead && this.state !== 'play') { if (this.members.length < 2 && !this.bots) return m.send({ t: 'err', m: 'Hace falta otro jugador o activar los bots' }); this.start(); }
     else if (d.t === 'back' && lead && this.state === 'end') { this.state = 'lobby'; this.ps = []; this.lobby(); }
+    else if (d.t === 'color' && this.state !== 'play' && Number.isInteger(d.c) && d.c >= 0 && d.c < 8 && !this.members.some(x => x.color === d.c)) { m.color = d.c; this.lobby(); }
     const p = this.ps.find(p => p.id === m.id); if (!p || p.dead || this.state !== 'play') return;
     if (d.t === 'i' && Array.isArray(d.q)) { for (const q of d.q.slice(0, 20)) if (Array.isArray(q)) p.q.push(q); if (p.q.length > 40) p.q.splice(0, p.q.length - 40); }
     else if (d.t === 'sel') { if (d.i === 0 || d.i === 1) p.sel = d.i; else if (d.i === 2) p.sel = 2; }
