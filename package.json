@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "start": "node servidor.js",
-    "test": "node pruebas/partidas.js && node pruebas/parejas.js"
+    "test": "node pruebas/partidas.js && node pruebas/parejas.js && node pruebas/fluidez.js"
   },
   "engines": {
     "node": ">=18"

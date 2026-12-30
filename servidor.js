@@ -27,20 +27,21 @@ const srv = http.createServer((q, s) => {
 const rooms = new Map(), wss = new WebSocketServer({ server: srv, maxPayload: 16384 });
 const code = () => { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; };
 wss.on('connection', ws => {
-  ws.on('error', () => {}); let room = null, me = null; ws.alive = true; ws.on('pong', () => ws.alive = true);
+  ws.on('error', () => {}); let room = null, me = null, adios = false; ws.alive = true; ws.on('pong', () => ws.alive = true);
   const send = m => ws.readyState === 1 && ws.send(JSON.stringify(m));
   ws.on('message', d => {
     let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'join' && !room) {
+    if (m.t === 'bye') { adios = true; ws.close(); } else if (m.t === 'join' && !room) {
+      if (m.clave) { const r = rooms.get(String(m.code || '').toUpperCase()), x = r?.members.find(x => x.clave === m.clave); if (!x) return send({ t: 'err', m: 'La partida ya ha terminado', fin: 1 }); clearTimeout(x.espera); room = r; me = x; const v = x.ws; x.ws = ws; v?.terminate(); return r.vuelve(x, send); }
       const c = String(m.code || '').toUpperCase().slice(0, 4); room = rooms.get(c);
       if (m.code && !room) return send({ t: 'err', m: `No existe la sala ${c}` });
       if (!room) { if (rooms.size >= 20) return send({ t: 'err', m: 'Demasiadas salas abiertas' }); room = new Room(code()); room.lan = lan(); rooms.set(room.code, room); }
       me = room.join(String(m.name || '').replace(/[<>&"]/g, '').trim().slice(0, 14) || 'Jugador', send, m.color);
-      if (!me) { room = null; send({ t: 'err', m: 'La sala está llena' }); }
+      if (!me) { room = null; send({ t: 'err', m: 'La sala está llena' }); } else me.ws = ws;
     } else if (m.t === 'ping') send({ t: 'pong', c: m.c });
     else if (room && me) room.message(me, m);
   });
-  ws.on('close', () => { if (room && me) { room.leave(me); if (!room.humans().length) rooms.delete(room.code); } });
+  ws.on('close', () => { if (!room || !me || me.ws !== ws) return; const r = room, x = me, fuera = () => { r.leave(x); if (!r.humans().length) rooms.delete(r.code); }; if (!adios && r.state === 'play') { r.ausente(x); x.espera = setTimeout(fuera, 15000); } else fuera(); });
 });
 setInterval(() => { for (const c of wss.clients) { if (!c.alive) { c.terminate(); continue; } c.alive = false; c.ping(); } }, 8000);
 let last = performance.now(), acc = 0;

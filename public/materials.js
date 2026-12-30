@@ -1,6 +1,6 @@
 // Materiales PBR del juego. Todas las superficies viven en dos "texture arrays" (color+rugosidad y normales),
 // así el nivel entero se dibuja con un solo material y pocas llamadas. La geometría no cambia: solo se añaden UV, normales y tipo de material.
-import * as T from './vendor/three.js'; import { UL, VL, VL2, FL, G3, SOL, cargarLuz } from './luz.js';
+import * as T from './vendor/three.js'; import { UL, VL, VL2, FL, G3, SOLV, cargarLuz } from './luz.js';
 export const CAPAS = ['paint', 'concrete', 'plaster', 'wood', 'steel', 'leaf', 'trunk', 'glass', 'teja', 'terrazzo', 'baldosa', 'losa', 'sand', 'mulch', 'court', 'vinyl', 'slab', 'cloth', 'grano', 'fibra'];
 const L = Object.fromEntries(CAPAS.map((k, i) => [k, i])), LUZ = 200;
 // Metros que cubre cada textura (512 px)
@@ -12,10 +12,10 @@ export const HECHO = {}; for (const [k, s] of Object.entries({
   wood: '8f5526 cf8a43 9a5f2a c89b63 b98450 c58f52 b27c42 8a6a44 9a8a72 b98a55 c08a4c c9a578 9a5b34 5a3a24 9a6a3c 7b5a3a d8b070',
   steel: 'b9c1c6 dfe5e8 e6ebee 7f888d 959ea3 cdd4d8 aeb7bd 5a6066 3a4149', slab: 'cfcac0 d3cfc6', glass: '3f5160 34434e 4a5c69 2c3338 5c6f7c cfdde3',
   leaf: '4f8a3e 3f6b34 5d9440 568f3d 4b8236 63a047 35522c 3d5c32 2f5a2b 3a6a31 356330 40733a b99a35 a98a30 c9ab45', trunk: '7a5638 7a4334 7d4636 8b7c66',
-  cloth: 'c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff'
+  cloth: 'c9443c 9a3f7a c93038 27418c 1d1f24 e8483f 3f8fe8 4fc25a a95be0 f0862e 35c9c0 f07ab8 f2c230 2b3a55 33424d 3a2a1c 1d1a19 9a6a30 5a3820 4a62c8 3a4ea6', luz: 'ffe9b0 5fc6ff fff3d8 ffe9b1'
 })) for (const h of s.split(' ')) HECHO[parseInt(h, 16)] = k;
 // Suelos y tejados: [metros por repetición, textura, tono]
-export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x80584b], gym: [2, 'vinyl', 0x48a7d6], blue: [2, 'court', 0x8fabc2], navy: [2, 'court', 0x4a80ba], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xc7b590], slab: [2.4, 'slab', 0xd9d5cb], court: [2, 'court', 0x4dbba9], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
+export const SUELO = { tile: [2.5, 'terrazzo', 0xbdbbb4], bark: [1.5, 'mulch', 0x6d5045], gym: [2, 'vinyl', 0x3f93c0], blue: [2, 'court', 0x7d9ab4], navy: [2, 'court', 0x3f72ab], conc: [1.6, 'baldosa', 0xaaa59a], stone: [3, 'losa', 0x85837d], sand: [3, 'sand', 0xa0947c], slab: [2.4, 'slab', 0xd9d5cb], court: [2, 'court', 0x3f988b], step: [2, 'slab', 0xbdb8ac], teja: [1, 'teja', 0xb66c4c], tejaS: [1, 'teja', 0xa35f42] };
 // Capa y repeticiones por metro de un color, para las piezas redondeadas
 export const capaDeColor = (col, mat, fino) => { const k = mat || HECHO[col] || 'paint'; return [L[k], (fino || 1) / (M_[k] || 1)]; };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -23,7 +23,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 export function face(o, v, col, uv, mat) {
   let e1 = sub(v[1], v[0]), e2 = sub(v[3], v[0]); if (Math.hypot(...e1) < 1e-6) e1 = sub(v[2], v[3]); if (Math.hypot(...e2) < 1e-6) e2 = sub(v[2], v[1]); const n = unit(cross(e1, e2)), c = [0, 1, 2].map(i => (v[0][i] + v[1][i] + v[2][i] + v[3][i]) / 4);
   const k = mat || HECHO[col] || 'paint', luz = k === 'luz', capa = L[luz ? 'paint' : k], m = (o.fino || 1) / (M_[k] || 1); let a = unit(e1), b = unit(cross(n, a)); if ((k === 'wood' || k === 'steel') && Math.hypot(...e1) < Math.hypot(...e2)) { const q = a; a = b; b = q.map(x => -x); }
-  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? LUZ : 0, pieza = k === 'wood' || k === 'leaf' ? Math.abs(Math.sin(c[0] * 12.99 + c[1] * 78.2 + c[2] * 37.7) * 43758.5) % 1 * 255 : 128;
+  const d = k === 'concrete' ? 0 : dot(c, n) * .371, s = luz ? col === 0xfff3d8 ? 170 : col === 0xffe9b1 ? 155 : LUZ : 0, pieza = k === 'wood' || k === 'leaf' ? Math.abs(Math.sin(c[0] * 12.99 + c[1] * 78.2 + c[2] * 37.7) * 43758.5) % 1 * 255 : 128;
   v.forEach((q, j) => { o.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); o.m.push(capa, s, pieza, o.z || 0); uv ? o.t.push(...uv[j]) : o.t.push(dot(q, a) * m + d, dot(q, b) * m + d * .7); });
 }
 export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new Int8Array(o.n), 4, true)); g.setAttribute('aUv', new T.Float32BufferAttribute(o.t, 2)); g.setAttribute('aInfo', new T.BufferAttribute(new Uint8Array(o.m), 4)); return g; }
@@ -31,7 +31,7 @@ export function attrs(g, o) { g.setAttribute('normal', new T.BufferAttribute(new
 const gris = (r, g, b, a) => { const t = new T.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 const U = { tA: { value: gris(132, 190, 132, 118) }, tN: { value: gris(127, 127, 255, 255) }, uK: { value: 1 / .214 } }; U.tA.value.colorSpace = U.tN.value.colorSpace = T.NoColorSpace;
 const filtro = (t, an) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-const N = 512, D = CAPAS.length, V = '5';
+const N = 512, D = CAPAS.length, V = '6';
 async function comprimida(R, f, formato, color, an) {
   const r = await fetch(`tex/${f}.bin?v=${V}`); if (!r.ok) throw new Error(f); const d = new Uint8Array(await r.arrayBuffer()), mips = []; let p = 0;
   for (let s = N; s >= 1; s >>= 1) { const b = Math.max(4, s) ** 2 * D; mips.push({ data: d.subarray(p, p + b), width: s, height: s }); p += b; } if (p !== d.length) throw new Error('tamaño de ' + f);
@@ -54,7 +54,7 @@ const DETALLE = `const vec3 DT[${CAPAS.length}] = vec3[${CAPAS.length}](${DET.ma
 const inc = k => `#include <${k}>`, VP = 'attribute vec2 aUv;\nattribute vec4 aInfo;\nvarying vec2 vT;\nflat varying vec3 vI;\n', FP = 'uniform mediump sampler2DArray tA;\nuniform mediump sampler2DArray tN;\nuniform float uK;\nvarying vec2 vT;\nflat varying vec3 vI;\n';
 const COLOR = 'vec4 tx = texture(tA, vec3(vT, vI.x)); tx.rgb = vec3(tx.r * 1.9318, tx.g, tx.b * 1.9318); vec3 tc = vec3(tx.r, 1., tx.b) * tx.a * tx.a * uK;\ndiffuseColor.rgb *= vI.y > 150. ? vec3(1.) : pow(tc, vec3(1.3)) * (.92 + vI.z * .000627);\n';
 // Luz indirecta (rejilla 3D) y sombra del sol, comunes a los dos modos
-const INDIRECTA = lig => `vec3 gp = rejilla(vW + gn * .35); vec4 g4 = texture(tG, gp); vec3 gc = g4.rgb * g4.rgb * ${(G3.max ** .8).toFixed(4)}, gd = ${lig ? 'vec3(0., .2, 0.)' : 'texture(tH, gp).rgb * 2. - 1.'}; if (uG < .5) { gc = vec3(.5); gd = vec3(0.); g4.a = 0.; }\ngc *= 1. + .45 * smoothstep(.42, .04, dot(gc, vec3(.2126, .7152, .0722))); // las galerías en sombra conservan detalle
+const INDIRECTA = lig => `vec3 gp = rejilla(vW + gn * .35); vec4 g4 = texture(tG, gp); vec3 gc = g4.rgb * g4.rgb * ${(G3.max ** .8).toFixed(4)}, gd = ${lig ? 'vec3(0., .2, 0.)' : 'texture(tH, gp).rgb * 2. - 1.'}; if (uG < .5) { gc = vec3(.5 - .46 * uNo); gd = vec3(0.); g4.a = 0.; }\ngc *= 1. + .22 * (1. - uNo) * smoothstep(.42, .04, dot(gc, vec3(.2126, .7152, .0722))); // las galerías en sombra conservan detalle
 float aire = smoothstep(.03, .22, g4.a);\n`;
 // Dos caras en el mismo plano (dintel y pared) parpadean: la del dintel gana por una millonésima de profundidad, sin mover vértices
 const PRIO = '\ngl_Position.z -= aInfo.w * 4e-6 * gl_Position.w;';
@@ -62,15 +62,17 @@ function base(s) { Object.assign(s.uniforms, U, UL); s.vertexShader = 'invariant
 const COL = b => b ? inc('map_fragment') + '\n' : COLOR, GN = 'vec3 gn = normalize(vN) * (gl_FrontFacing ? 1. : -1.);\n';
 // Chorretones de lluvia, solo en el hormigón vertical que ve el cielo: ruido estirado en vertical y muy tenue
 const LLUVIA = 'if (vI.x == 1. && aire > .05 && abs(gn.y) < .3) { float h = dot(vW.xz, vec2(abs(gn.z), abs(gn.x))), c = textureLod(tA, vec3(h * .21, vW.y * .013, 12.), 2.).a; diffuseColor.rgb *= 1. - .3 * aire * clamp(1.15 - c * c * uK, 0., .6) * vec3(.88, .96, 1.06); }\n';
+// De noche, algunas ventanas de las plantas altas tienen la luz encendida
+const VENTANAS = d => `if (uNo > .5 && vI.x == 7. && vW.y > 3.8) { vec2 c = floor(vW.xz / 3. + .5) + floor(vW.y / 2.9) * 7.; float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); if (h > .62) ${d} mix(vec3(1., .62, .28), vec3(.8, .9, 1.), step(.93, h)) * (.25 + .5 * fract(h * 37.)); }\n`;
 const rapido = b => s => { base(s); s.uniforms.uSol = { value: SOLV }; s.fragmentShader = 'uniform vec3 uSol[2];\n' + s.fragmentShader.replace(inc('map_fragment'), COL(b) + `if (vI.y < 150.) { ${GN}${INDIRECTA(true)}
     vec3 luz = gc * max(1. + 1.7 * dot(gd, gn), .3); float nl = dot(gn, uSol[0]); if (nl > 0. && g4.a > .004) { vec3 q = enSombra(gn); luz += uSol[1] * nl * (fuera(q) ? 1. : sombra2(q)); }
-        if (vI.x == 5.) luz += vec3(.17, .20, .05) * aire; diffuseColor.rgb *= luz; if (uC > .5 && (vI.x == 7. || vI.x == 4.)) { vec3 r = reflect(normalize(vW - cameraPosition), gn); float f = vI.x == 7. ? .06 + .6 * pow(1. - abs(dot(gn, r)), 4.) : .28; diffuseColor.rgb = mix(diffuseColor.rgb, aire > .5 ? textureLod(cF, r, 2.5).rgb : textureLod(cD, r, 2.5).rgb, f); } } else diffuseColor.rgb *= 1.3;\n`); };
+        luz += linterna(gn); if (vI.x == 5.) { luz += vec3(.17, .18, .05) * aire * (1. - .95 * uNo); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .42) * vec3(1., .88, .92); } diffuseColor.rgb *= luz; if (uC > .5 && (vI.x == 7. || vI.x == 4.)) { vec3 r = reflect(normalize(vW - cameraPosition), gn); float f = vI.x == 7. ? .06 + .6 * pow(1. - abs(dot(gn, r)), 4.) : .28; diffuseColor.rgb = mix(diffuseColor.rgb, aire > .5 ? textureLod(cF, r, 2.5).rgb : textureLod(cD, r, 2.5).rgb, f); } } else { float en = encendida(vI.y); diffuseColor.rgb *= mix(.35 * (1. - .9 * uNo), 1.3, en); }\n${VENTANAS('diffuseColor.rgb +=')}`); };
 const pbr = b => s => {
   base(s); s.fragmentShader = DETALLE + s.fragmentShader; const c = T.ShaderChunk, r = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('Sombreador distinto: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); };
   r(inc('map_fragment'), GN + INDIRECTA(false) + COL(b) + (b ? '' : `float man = textureLod(tA, vec3(vT * .117 + .37, 12.), 3.).a; man *= man * uK;
 diffuseColor.rgb *= mix(1., man, .08 + .18 * aire);
 if (vI.x == 9. || vI.x == 10.) { vec2 c = floor(vT); float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5) - .5; diffuseColor.rgb *= 1. + h * .05; tx.g = clamp(tx.g + h * .09, .05, 1.); }
-if (vI.x == 5.) { float z = clamp((man - 1.) * 1.6, -1., 1.); diffuseColor.rgb *= vec3(.82 + z * .14, .84 + z * .06, .60 - z * .03); } // más hondo y saturado: al sol se lavaba
+if (vI.x == 5.) { float z = clamp((man - 1.) * 1.6, -1., 1.); diffuseColor.rgb *= vec3(.88 + z * .14, .84 + z * .06, .72 - z * .03); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .42) * vec3(1., .88, .92); } // más hondo y saturado: al sol se lavaba
 if (vI.x == 8.) diffuseColor.rgb *= mix(vec3(1.), vec3(man, man * .96 + .04, man * .9 + .1), .5);
 ${LLUVIA}vec3 dt = DT[int(vI.x + .5)]; vec2 dn = vec2(0.); float dl = .5 * log2(max(length(dFdx(vT)) * length(dFdy(vT)), 1e-12)) + 9. + log2(dt.y);
 if (dt.z > 0. && dl < 4.5) { vec3 du = vec3(vT * dt.y, dt.x); float da = textureLod(tA, du, dl).a; diffuseColor.rgb *= mix(1., da * da * uK, dt.z); dn = (textureLod(tN, du, dl).xy * 2. - 1.) * dt.z; }
@@ -83,18 +85,17 @@ if (abs(gn.y) < .3 && (vI.x == 1. || vI.x == 2. || vI.x == 16.)) { float alt = v
     vec3 a = cross(p2, normal), b = cross(normal, p1), t = a * u1.x + b * u2.x, q = a * u1.y + b * u2.y; float k = inversesqrt(max(max(dot(t, t), dot(q, q)), 1e-24));
     normal = normalize((t * m.x + q * m.y) * k + normal * sqrt(max(1. - dot(m, m), .04))); }`);
   }
-  if (!b) r(inc('lights_physical_fragment'), inc('lights_physical_fragment') + '\nif (vI.x == 7.) material.specularColor = material.specularColorBlended = vec3(.085); if (vI.x == 5.) { material.specularColor *= .3; material.specularColorBlended *= .3; material.specularF90 = .3; }'); // vidrio más reflectante; hojas casi mates
+  if (!b) r(inc('lights_physical_fragment'), inc('lights_physical_fragment') + '\nif (vI.x == 7.) material.specularColor = material.specularColorBlended = vec3(.085); if (vI.x == 5.) { material.specularColor *= .14; material.specularColorBlended *= .14; material.specularF90 = .14; }'); // vidrio más reflectante; hojas casi mates
   // Sombra del sol con penumbra suave
   r(inc('lights_fragment_begin'), `float som = 1.; { vec3 q = enSombra(gn); if (g4.a < .004) som = 0.; else if (!fuera(q)) { som = penumbra(q); } }
-    som *= smoothstep(-.02, .12, dot(gn, inverseTransformDirection(directionalLights[0].direction, viewMatrix)));\n` + c.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= som;') + '\nvec3 nw = inverseTransformDirection(normal, viewMatrix);\nfloat con = contacto(vW + gn * .06, gn);\nirradiance *= gc * con * max(1. + 1.7 * dot(gd, nw), .3);\nif (vI.x == 5.) irradiance += PI * vec3(.20, .24, .05) * aire * max(.4, dot(-geometryViewDir, directionalLights[0].direction) * .6 + .7);');
+    som *= smoothstep(-.02, .12, dot(gn, inverseTransformDirection(directionalLights[0].direction, viewMatrix)));\n` + c.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= som;') + '\nvec3 nw = inverseTransformDirection(normal, viewMatrix);\nfloat con = contacto(vW + gn * .06, gn);\nirradiance *= gc * con * max(1. + 1.7 * dot(gd, nw), .3);\nirradiance += PI * linterna(nw);\nif (vI.x == 5.) irradiance += PI * vec3(.22, .22, .05) * (1. - .95 * uNo) * aire * max(.4, dot(-geometryViewDir, directionalLights[0].direction) * .6 + .7);');
   // Reflejos capturados del mapa, atenuados por la luz que de verdad llega a cada punto
   r(inc('lights_fragment_maps'), c.lights_fragment_maps + `
     { vec3 v = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); float ro = material.roughness, lu = dot(gc, vec3(.2126, .7152, .0722)); vec3 mate = gc * con * max(1. + 1.5 * dot(gd, v), .1); radiance = mate;
-      if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; float suelo = ${b ? '.25' : 'vI.x == 7. ? .75 : .25'}; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); radiance = mix(e * clamp(lu / mix(.42, .5, aire), suelo, 1.25), mate, smoothstep(.45, .85, ro)); }
+      if (uC > .5 && ro < .85) { float l = sqrt(ro) * 6.5; float suelo = ${b ? '.25' : 'vI.x == 7. ? .75 : .25'}; vec3 e = aire <= 0. ? textureLod(cD, v, max(l - 1., 0.)).rgb : aire >= 1. ? textureLod(cF, v, l).rgb : mix(textureLod(cD, v, max(l - 1., 0.)).rgb, textureLod(cF, v, l).rgb, aire); radiance = mix(e * clamp(lu / (mix(.42, .5, aire) * (1. - .72 * uNo)), suelo, 1.25), mate, smoothstep(.45, .85, ro)); }
       ${b ? '' : 'radiance *= clamp(tc.g * 1.1, .45, 1.);'} }`);
-  if (!b) r(inc('emissivemap_fragment'), 'if (vI.y > 150.) { totalEmissiveRadiance += diffuseColor.rgb * 1.3; diffuseColor.rgb *= .1; }');
+  if (!b) r(inc('emissivemap_fragment'), VENTANAS('totalEmissiveRadiance +=') + 'if (vI.y > 150.) { float en = encendida(vI.y); totalEmissiveRadiance += diffuseColor.rgb * 1.5 * en; diffuseColor.rgb *= mix(.8, .1, en); }');
 };
-const SOLV = [new T.Vector3(...SOL.pos).normalize(), new T.Vector3(...new T.Color(SOL.color).toArray()).multiplyScalar(SOL.fuerza * SOL.directa)];
 function par(o, b) {
   const p = new T.MeshStandardMaterial({ ...o, ...(b && { roughness: .42 }) }), q = new T.MeshBasicMaterial(o), k = b ? '-b' : '';
   p.onBeforeCompile = pbr(b); p.customProgramCacheKey = () => 'pbr' + k; q.onBeforeCompile = rapido(b); q.customProgramCacheKey = () => 'rapido' + k; p.userData.otro = q; q.userData.otro = p; return p;

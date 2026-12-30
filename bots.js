@@ -39,20 +39,27 @@ export function snap(x, z) { // punto libre más cercano
   return b === null ? null : [cx(b), cz(b)];
 }
 export const randomIn = r => { const c = cells[r], i = c[(Math.random() * c.length) | 0]; return [cx(i), cz(i)]; };
-const G = new Float32Array(N), from = new Int32Array(N), st = new Int32Array(N); let run = 0;
+// Buscador de caminos sin crear objetos: vecinos precalculados y montículo en arrays fijos
+const NB = new Int32Array(N * 8).fill(-1); for (let i = 0; i < N; i++) if (ok[i]) { let k = i * 8; for (const [j, w] of nb(i)) if (ok[j]) NB[k++] = w > 1 ? j + N : j; }
+const RK = Object.keys(REG), rg = Uint8Array.from(reg, r => RK.indexOf(r)), G = new Float32Array(N), from = new Int32Array(N), st = new Int32Array(N), HC = 1 << 18, hf = new Float32Array(HC), hi = new Int32Array(HC); let run = 0, hn = 0;
+const push = (f, i) => { if (hn >= HC) return; let k = hn++; while (k) { const p = (k - 1) >> 1; if (hf[p] <= f) break; hf[k] = hf[p]; hi[k] = hi[p]; k = p; } hf[k] = f; hi[k] = i; };
+const pop = () => { const r = hi[0], f = hf[--hn], i = hi[hn]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= hn) break; if (c + 1 < hn && hf[c + 1] < hf[c]) c++; if (hf[c] >= f) break; hf[k] = hf[c]; hi[k] = hi[c]; k = c; } hf[k] = f; hi[k] = i; return r; };
+const pesos = bad => RK.map(r => bad && bad.has(r) ? 6 : 1), camino = i => { const r = []; for (let k = i; k !== -1; k = from[k]) r.push([cx(k), cz(k)]); return r.reverse(); };
 export function path(x0, z0, x1, z1, bad) {
   const a0 = snap(x0, z0), b0 = snap(x1, z1); if (!a0 || !b0) return null;
-  const a = cell(...a0), b = cell(...b0), bx = b % NX, bz = (b / NX) | 0; run++;
-  const heap = []; const push = (f, i) => { let k = heap.length; heap.push([f, i]); while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= f) break; heap[k] = heap[p]; k = p; } heap[k] = [f, i]; };
-  const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[k] = heap[c]; k = c; } heap[k] = l; } return r; };
-  const h = i => Math.hypot(i % NX - bx, ((i / NX) | 0) - bz);
+  const a = cell(...a0), b = cell(...b0), bx = b % NX, bz = (b / NX) | 0, W = pesos(bad); run++; hn = 0;
+  const h = i => { const u = Math.abs(i % NX - bx), v = Math.abs(((i / NX) | 0) - bz); return u > v ? u + .414 * v : v + .414 * u; };
   G[a] = 0; st[a] = run; from[a] = -1; push(h(a), a);
-  while (heap.length) {
-    const [f, i] = pop(); if (i === b) { const r = []; for (let k = b; k !== -1; k = from[k]) r.push([cx(k), cz(k)]); return r.reverse(); }
-    if (f > G[i] + h(i) + 0.01) continue;
-    for (const [j, w] of nb(i)) { const g = G[i] + w * (bad && bad.has(reg[j]) ? 6 : 1); if (st[j] !== run || g < G[j] - 1e-4) { st[j] = run; G[j] = g; from[j] = i; push(g + h(j), j); } }
-  }
+  while (hn) { const f = hf[0], i = pop(); if (i === b) return camino(b); if (f > G[i] + h(i) + .01) continue;
+    for (let k = i * 8, e = k + 8; k < e && NB[k] >= 0; k++) { const d = NB[k] >= N, j = d ? NB[k] - N : NB[k], g = G[i] + (d ? 1.414 : 1) * W[rg[j]]; if (st[j] !== run || g < G[j] - 1e-4) { st[j] = run; G[j] = g; from[j] = i; push(g + h(j), j); } } }
   return null;
+}
+// Salida más corta hacia una zona que no esté cerrada ni a punto de cerrar, entrando unos 4 m en ella
+export function salida(x, z, bad) {
+  const a0 = snap(x, z); if (!a0) return null; const a = cell(...a0), B = RK.map(r => bad.has(r)); run++; hn = 0; G[a] = 0; st[a] = run; from[a] = -1; push(0, a); let fin = -1, tope = 1e9;
+  while (hn) { const f = hf[0], i = pop(); if (f > tope) break; if (f > G[i] + .01) continue; if (!B[rg[i]]) { fin = i; if (tope > 1e8) tope = f + 7; }
+    for (let k = i * 8, e = k + 8; k < e && NB[k] >= 0; k++) { const d = NB[k] >= N, j = d ? NB[k] - N : NB[k], g = G[i] + (d ? 1.414 : 1); if (st[j] !== run || g < G[j] - 1e-4) { st[j] = run; G[j] = g; from[j] = i; push(g, j); } } }
+  return fin < 0 ? null : camino(fin);
 }
 export const nav = { check: () => ({ escaped, celdas: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v.length])), adj: Object.fromEntries(Object.entries(adj).map(([k, v]) => [k, [...v].join()])),
   salas: rooms.filter(r => { const s = snap(...r.c); return !s || Math.hypot(s[0] - r.c[0], s[1] - r.c[1]) > 3; }).length, spawnsMal: spawns.filter(s => !snap(...s)).length, lootMal: extraLoot.filter(s => !snap(...s)).length }) };
@@ -70,16 +77,14 @@ export function think(b, g, dt) {
   const wk = b.w[b.sel] && b.w[b.sel].a > 0 ? b.w[b.sel].k : 'mano';
   if (m.t <= 0) {
     m.t = 0.2; let tg = null, td = 34;
-    for (const p of g.ps) { if (p.team === b.team || p.dead) continue; const d = Math.hypot(p.b.x - me.x, p.b.z - me.z) + (p.down ? 12 : 0); if (d >= td) continue;
+    for (const p of g.ps) { if (p.team === b.team || p.dead) continue; const d = Math.hypot(p.b.x - me.x, p.b.z - me.z) + (p.down ? 12 : 0); if (d >= td || g.noche && !p.luz && d > 20) continue; // de noche ven menos, salvo que lleves la linterna
       const a = Math.abs(wrap(Math.atan2(me.x - p.b.x, me.z - p.b.z) - inp.yaw)); if (a > 1.3 && d > 5 && b.hitBy !== p.id) continue;
       if (los(me.x, me.y + EYE, me.z, p.b.x, p.b.y + (p.down ? .5 : 1.2), p.b.z)) { tg = p; td = d; } }
     if (tg !== m.tg) { m.see = 0; m.tg = tg; } b.hitBy = 0;
     if (b.item && ((b.item === 'bocata' && b.hp < 55) || (b.item === 'mochila' && b.sh < 20) || (b.item === 'refresco' && (tg || bad.has(now))))) g.useItem(b);
     const danger = bad.has(now), arrived = !m.path || m.k >= m.path.length;
     if (danger && !(m.goal === 'run' && !arrived)) { // buscar la zona segura más cercana
-      const open = Object.keys(REG).filter(r => !bad.has(r)); let bp = null;
-      for (const r of open.sort(() => Math.random() - 0.5).slice(0, 4)) { const p = path(me.x, me.z, ...randomIn(r), bad); if (p && (!bp || p.length < bp.length)) bp = p; }
-      m.path = bp; m.k = 0; m.goal = 'run';
+      m.path = salida(me.x, me.z, bad); m.k = 0; m.goal = 'run';
     } else if (caido && !bad.has(regionAt(am.b.x, am.b.z))) { // levantar a la pareja
       if (m.goal !== 'mate' || arrived || (m.re = (m.re || 0) + 1) % 5 === 0) { m.goal = 'mate'; m.path = lejos > 1.2 ? path(me.x, me.z, am.b.x, am.b.z, bad) : null; m.k = 0; }
     } else if (am && !danger && lejos > 13 && wk !== 'mano' && (m.goal !== 'mate' || arrived)) { m.goal = 'mate'; m.path = path(me.x, me.z, am.b.x, am.b.z, bad); m.k = 0; // no separarse

@@ -2,7 +2,7 @@
 import { WEAP, ITEMS, GUNS } from './shared/sim.js';
 export const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s), esc = s => String(s).replace(/[<>&"]/g, c => `&#${c.charCodeAt(0)};`);
 const DEF = { view: 'fp', sens: 1, fov: 78, q: 'auto', vol: .6, voice: true, net: true };
-export const cfg = { ...DEF, name: '', color: Math.random() * 8 | 0, st: { n: 0, w: 0, k: 0, d: 0 } }; try { Object.assign(cfg, JSON.parse(localStorage.bm || '{}')); } catch {}
+export const cfg = { ...DEF, name: '', noche: false, color: Math.random() * 8 | 0, st: { n: 0, w: 0, k: 0, d: 0 } }; try { Object.assign(cfg, JSON.parse(localStorage.bm || '{}')); } catch {}
 export const save = () => { try { localStorage.bm = JSON.stringify(cfg); } catch {} };
 const toastE = $('#toast'); let tt; export function toast(m, ms = 4000) { toastE.textContent = m; toastE.classList.remove('h'); clearTimeout(tt); tt = setTimeout(() => toastE.classList.add('h'), ms); }
 if (!$('#name').value) $('#name').value = cfg.name; $('#name').oninput = () => { cfg.name = $('#name').value.trim(); save(); }; // si ya se ha escrito algo mientras cargaba, se respeta

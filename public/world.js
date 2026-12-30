@@ -1,5 +1,5 @@
 // Construye la escena: todo el edificio va en unas pocas mallas para que dibujarlo cueste poco
-import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO, capaDeColor } from './materials.js'; import { luces } from './luz.js'; export { VC };
+import * as T from './vendor/three.js'; import * as M from './shared/map.js'; import { VC, VF, SUELO, face, attrs, barandilla, HECHO, capaDeColor } from './materials.js'; import { luces } from './luz.js'; import { LAMP } from './lamparas.js'; export { VC };
 const tc = new T.Color(); const lin = h => { tc.setHex(h); return [tc.r, tc.g, tc.b]; };
 export class Builder {
   constructor(fino = 1, basto = 0) { this.fino = fino; this.basto = basto; this.z = 0; this.p = []; this.c = []; this.i = []; this.n = []; this.t = []; this.m = []; }
@@ -78,6 +78,9 @@ export function buildWorld(scene) {
     else if (HECHO[s.col] === 'leaf') { const hy = (s.y1 - s.y0) / 2; verde(s.x, s.z).suave(s.x, (s.y0 + s.y1) / 2 - .1, s.z, s.hx - .03, hy + .07, s.hz - .03, s.col, { c: s.c, s: s.s, r: .17, paso: Math.max(1, Math.max(s.hx, s.hz) / 6), bulto: .022, k0: .62 }); }
     else add(s.y0, s.y1, s.col, 0, s.roof ? 1 : .72);
   }
+  for (const l of LAMP) { const b = at(l.x, l.z), c = Math.cos(l.rot), s = Math.sin(l.rot), E = l.m === 1 ? 0xfff3d8 : l.m === 2 ? 0xffe9b1 : 0xffe9b0; // lámparas
+    if (l.t === 'tubo') b.box(l.x, M.H - .025, l.z, .74, .025, .13, 0xe6ebee, c, s).box(l.x, M.H - .06, l.z, .68, .016, .085, E, c, s); else if (l.t === 'nave') b.box(l.x, l.y + .55, l.z, .015, .3, .015, 0x3a4149).box(l.x, l.y + .18, l.z, .24, .1, .24, 0x3a4149).box(l.x, l.y + .07, l.z, .19, .02, .19, E);
+    else if (l.t === 'aplique') b.box(l.x, M.H - .03, l.z, .15, .03, .15, 0x3a4149).box(l.x, M.H - .08, l.z, .11, .035, .11, E); else b.box(l.x, (l.y0 + l.y) / 2, l.z, .06, (l.y - l.y0) / 2, .06, 0x5a6066).box(l.x, l.y + .06, l.z, .1, .09, .5, 0x3a4149, c, s).box(l.x + c * .11, l.y + .04, l.z + s * .11, .015, .07, .44, E, c, s); }
   const X = M.X, Z = M.Z, D = Math.PI / 180;
   // Vigas de hormigón marcando el ritmo de los aleros
   for (let y = 200; y < 930; y += 19) { at(-50, y - 560).box(X(313) - .75, M.H - .13, Z(y), .75, .13, .09, 0xa8a294); if (y > 460) at(50, y - 560).box(X(1130) + .75, M.H - .13, Z(y), .75, .13, .09, 0xa8a294); if (y > 485 && y < 700) at(-10, y - 560).box(X(548), M.H - .13, Z(y), 1.8, .13, .09, 0xa8a294); }
