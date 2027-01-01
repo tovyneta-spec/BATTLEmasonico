@@ -25,6 +25,8 @@ const cancha = () => { // cuatro personas en la pista: 0 y 1 contra 2 y 3
   const [r, [a, b, c, d]] = cancha(); b.b = newBody(X(590), Z(790)); r.hurt(a, 150, c, 'tira'); r.hurt(b, 150, d, 'grapa'); assert(a.dead && b.dead); assert.equal(c.kills, 1); assert.equal(d.kills, 1); }
 { // si la pareja se va de la sala, el tumbado no se queda colgado
   const [r, [a, b, c], M] = cancha(); r.hurt(a, 150, c, 'tira'); r.leave(M[1]); assert(a.dead && b.dead); r.tick(); assert.equal(r.state, 'end'); }
+{ // los últimos caen en el mismo instante: gana quien cayó el último
+  const [r, [a, b, c, d]] = cancha(); let fin = null; r.members[0].send = m => m.t === 'end' && (fin = m); for (const p of [a, b, c, d]) r.hurt(p, 200, null, 'globo'); r.tick(); assert.equal(r.state, 'end'); assert.deepEqual(fin.win.sort(), [c.id, d.id].sort()); }
 { // revancha en todos contra todos sin restos del modo parejas
   const [r, , M] = cancha(); r.state = 'end'; r.message(M[0], { t: 'opt', mode: 'solo' }); r.message(M[0], { t: 'start' }); assert.equal(new Set(r.ps.map(p => p.team)).size, 4); r.time = 1; r.hurt(r.ps[0], 150, r.ps[1], 'tira'); assert(r.ps[0].dead); }
 const len = []; let tumb = 0, lev = 0, peor = 0, tot = 0, n = 0; for (let i = 0; i < 12; i++) { const r = new Room('T'); let end = null; const o = r.join('Obs', x => { if (x.t === 'end') end = x; for (const e of x.e || []) { if (e[0] === 'd') tumb++; if (e[0] === 'v') lev++; } }); r.diff = ['facil', 'normal', 'dificil'][i % 3]; r.message(o, { t: 'opt', mode: 'duo', max: [8, 6, 4][i >> 2] }); r.start(); r.ps[0].bot = true;

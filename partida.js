@@ -142,7 +142,7 @@ export class Room {
     if (this.n % TICK === 0 && this.time > 0) for (const p of shuffle(this.ps)) if (!p.dead && this.teams() > 1 && this.closed.has(regionAt(p.b.x, p.b.z))) this.hurt(p, 4 + this.ph * 2, null, 'zona');
     const alive = this.ps.filter(p => !p.dead);
     const humansIn = this.ps.some(p => !p.bot && !p.dead);
-    if (this.teams() <= 1) { const w = alive[0], win = w ? this.ps.filter(p => p.team === w.team) : []; for (const p of win) { p.place = 1; const m = this.members.find(m => m.id === p.id); if (m) m.wins++; } this.snap(); this.state = 'end'; this.lobby();
+    if (this.teams() <= 1) { const w = alive[0], win = w ? this.ps.filter(p => p.team === w.team) : this.ps.filter(p => p.place === 1); /* si caen a la vez, gana quien cayó el último */ for (const p of win) { p.place = 1; const m = this.members.find(m => m.id === p.id); if (m) m.wins++; } this.snap(); this.state = 'end'; this.lobby();
       this.all({ t: 'end', win: win.map(p => p.id), duo: this.duo, tab: [...this.ps].sort((a, b) => a.place - b.place || a.team - b.team || b.kills - a.kills).map(p => ({ team: p.team, id: p.id, name: p.name, place: p.place, kills: p.kills, dmg: p.dmg })) }); return; }
     this.snap();
   }

@@ -118,7 +118,7 @@ const baja = async k => {
 const cubos = {};
 // Reflejos: dos capturas del propio mapa, una al aire libre y otra de interior
 export function reflejos(R, scene, ocultar) {
-  const antes = ocultar.map(o => o.visible), tm = R.toneMapping, F = scene.fog; ocultar.forEach(o => o.visible = false); R.toneMapping = T.NoToneMapping; UL.uC.value = 0; UL.uT.value = 0; UL.tT.value = null; cenital(R, scene); const v = [];
+  const antes = ocultar.map(o => o.visible), tm = R.toneMapping, F = scene.fog; ocultar.forEach(o => o.visible = false); R.toneMapping = T.NoToneMapping; UL.uC.value = 0; UL.uT.value = 0; UL.tT.value = UL.cF.value = UL.cD.value = null; /* no se puede leer lo que se está dibujando */ cenital(R, scene); const v = [];
   for (const [n, p] of [[256, [5, 3.2, 34]], [128, [-44.85, 1.7, 31.2]]]) { const c = cubos[n] ||= cubo(n), k = new T.CubeCamera(.1, 200, c); k.position.set(...p); scene.add(k); k.update(R, scene); scene.remove(k); v.push(c.texture); }
   UL.cF.value = v[0]; UL.cD.value = v[1]; UL.uC.value = 1; R.toneMapping = tm; ocultar.forEach((o, i) => o.visible = antes[i]);
 }
