@@ -41,7 +41,7 @@ async function pixeles(f) { const i = new Image(); i.src = `tex/${f}.webp?v=${V}
 const normal_ = (d, color, an) => { const t = new T.DataArrayTexture(new Uint8Array(d.buffer), N, N, D); t.format = T.RGBAFormat; t.colorSpace = color; t.generateMipmaps = true; return filtro(t, an); };
 export const estado = { modo: '', formato: '' }; let pedida = null, pedidaN = null;
 async function cargar(R, conNormales, sinComprimir) {
-  const x = R.extensions, bc = !sinComprimir && x.has('WEBGL_compressed_texture_s3tc') && x.has('EXT_texture_compression_rgtc'), an = Math.min(R.capabilities.getMaxAnisotropy(), conNormales ? 8 : 2); estado.formato = bc ? 'BC3/BC5' : 'RGBA8';
+  const x = R.extensions, bc = !sinComprimir && x.has('WEBGL_compressed_texture_s3tc') && x.has('EXT_texture_compression_rgtc'), an = Math.min(R.capabilities.getMaxAnisotropy(), conNormales ? 8 : 4); estado.formato = bc ? 'BC3/BC5' : 'RGBA8';
   const pon = (k, t) => { const v = U[k].value; U[k].value = t; v.dispose(); };
   if (!pedida) pedida = (bc ? comprimida(R, 'a', T.RGBA_S3TC_DXT5_Format, T.NoColorSpace, an) : Promise.all([pixeles('a'), pixeles('r')]).then(([a, r]) => { const l = Float32Array.from({ length: 256 }, (_, i) => i / 255 <= .04045 ? i / 3294.6 : ((i / 255 + .055) / 1.055) ** 2.4); for (let i = 0; i < a.length; i += 4) { const g = Math.max(l[a[i + 1]], .001); a[i] = Math.min(255, l[a[i]] / g * 132); a[i + 2] = Math.min(255, l[a[i + 2]] / g * 132); a[i + 1] = r[i]; a[i + 3] = Math.sqrt(g) * 255; } return normal_(a, T.NoColorSpace, an); })).then(t => pon('tA', t));
   if (conNormales && !pedidaN) pedidaN = (bc ? comprimida(R, 'n', T.RED_GREEN_RGTC2_Format, T.NoColorSpace, an) : pixeles('n').then(n => normal_(n, T.NoColorSpace, an))).then(t => pon('tN', t));
